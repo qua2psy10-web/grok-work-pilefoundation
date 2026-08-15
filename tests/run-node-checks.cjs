@@ -23,6 +23,7 @@ const files = [
   "js/calc/displacement.js",
   "js/calc/chang.js",
   "js/calc/section.js",
+  "js/calc/pileHead.js",
 ];
 
 const context = { window: {}, console };
@@ -505,6 +506,24 @@ const steelSec = PF.calc.section.check({
   H_kN: 100,
 });
 assert("steel sigma finite", Number.isFinite(steelSec.sigma_c) || Number.isFinite(steelSec.sigma));
+
+const ph = PF.calc.pileHead.check({
+  spec: Object.assign({}, valid.pileSpec, { headJoint: "rigid" }),
+  footing: valid.footing,
+  P_kN: 2000,
+  H_kN: 150,
+  M_kNm: 400,
+});
+assert("rigid head not skipped", ph.skipped === false);
+assert("punch finite", Number.isFinite(ph.tau_p));
+assert("bearing finite", Number.isFinite(ph.sigma_b));
+
+const phHinge = PF.calc.pileHead.check({
+  spec: Object.assign({}, valid.pileSpec, { headJoint: "hinge" }),
+  footing: valid.footing,
+  P_kN: 2000, H_kN: 150, M_kNm: 400,
+});
+assert("hinge skipped", phHinge.skipped === true && /ヒンジ/.test(phHinge.reason));
 
 if (failed) {
   console.error(failed + " failed");

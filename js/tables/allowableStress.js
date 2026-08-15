@@ -23,4 +23,8 @@ window.PileFoundation.tables.allowableStress = {
     const short = loadType === "seismic_l1" || loadType === "wind";
     return short ? base * 1.5 : base;
   },
+  pileHead: {
+    tauP: 0.6,   // punching reference N/mm2
+    sigmaB: 8,   // bearing at fck=24; scales with footing fck like sigmaCa
+  },
 };
