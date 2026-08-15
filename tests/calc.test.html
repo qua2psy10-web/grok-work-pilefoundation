@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>杭基礎 計算コア検証</title>
+    <style>
+      body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+      .pass { color: #1b7f4a; }
+      .fail { color: #b42318; }
+      li { margin: 0.35rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>杭基礎 計算コア検証</h1>
+    <p>Node ハーネスと同じ計算コアを読み、代表断言を表示します。</p>
+    <ul id="out"></ul>
+    <script src="../js/namespace.js"></script>
+    <script src="../js/format.js"></script>
+    <script src="../js/tables/materials.js"></script>
+    <script src="../js/tables/safetyFactors.js"></script>
+    <script src="../js/tables/qd.js"></script>
+    <script src="../js/tables/skinFriction.js"></script>
+    <script src="../js/tables/kvCoeff.js"></script>
+    <script src="../js/tables/khAlpha.js"></script>
+    <script src="../js/tables/liquefaction.js"></script>
+    <script src="../js/tables/allowableStress.js"></script>
+    <script src="../js/tables/spacing.js"></script>
+    <script src="../js/calc/project.js"></script>
+    <script src="../js/calc/soil.js"></script>
+    <script src="../js/calc/liquefaction.js"></script>
+    <script src="../js/calc/bearing.js"></script>
+    <script src="../js/calc/springs.js"></script>
+    <script src="../js/calc/arrangement.js"></script>
+    <script src="../js/calc/displacement.js"></script>
+    <script src="../js/calc/chang.js"></script>
+    <script src="../js/calc/section.js"></script>
+    <script src="../js/calc/pileHead.js"></script>
+    <script src="../js/calc/spacing.js"></script>
+    <script src="../js/calc/compare.js"></script>
+    <script src="../js/calc/design.js"></script>
+    <script src="../js/presets.js"></script>
+    <script>
+      const out = document.getElementById("out");
+      let failed = 0;
+
+      function assert(name, cond, detail) {
+        const li = document.createElement("li");
+        li.className = cond ? "pass" : "fail";
+        li.textContent = (cond ? "PASS" : "FAIL") + " — " + name + (detail ? " | " + detail : "");
+        out.appendChild(li);
+        if (!cond) failed++;
+      }
+
+      function approx(a, b, tol) {
+        return Math.abs(a - b) <= (tol ?? 1e-6);
+      }
+
+      const PF = window.PileFoundation;
+      if (!PF) {
+        assert("namespace exists", false, "PileFoundation missing");
+      } else {
+        assert("namespace exists", typeof PF === "object");
+
+        const b0 = PF.presets.builtin[0];
+        const data0 = (b0 && b0.data) || b0;
+        let run0 = null;
+        try {
+          run0 = PF.calc.design.run(data0);
+        } catch (e) {
+          run0 = null;
+          assert("preset0 design.run", false, e.message);
+        }
+        if (run0) {
+          const perm = run0.cases.find(function (c) {
+            return c.loadCase.type === "permanent";
+          }) || run0.cases[0];
+          assert("CIP Ra finite (builtin[0])", Number.isFinite(perm.bearing.ra), "Ra=" + perm.bearing.ra);
+        }
+
+        const cip1 = {
+          version: 1,
+          meta: { projectName: "CIP-1" },
+          ground: {
+            groundWaterLevel_m: 2,
+            groundType: "II",
+            khL1: 0.2,
+            khL2t1: 0.8,
+            khL2t2: 1.6,
+            layers: [
+              { id: "L1", name: "埋土", thickness_m: 2, soilType: "sand", nValue: 5, gamma_kNm3: 16, gammaSat_kNm3: 18 },
+              { id: "L2", name: "砂", thickness_m: 8, soilType: "sand", nValue: 15, gamma_kNm3: 17, gammaSat_kNm3: 19 },
+              { id: "L3", name: "支持砂", thickness_m: 12, soilType: "sand", nValue: 30, gamma_kNm3: 18, gammaSat_kNm3: 20 },
+            ],
+          },
+          pileSpec: {
+            pileType: "cast_in_place_rc",
+            method: "cast_in_place",
+            bearingType: "end_bearing",
+            diameter_m: 1.2,
+            length_m: 18,
+            E_kNm2: 2.5e7,
+            fck_Nmm2: 24,
+          },
+          footing: { Lx_m: 8, Ly_m: 8, thickness_m: 2, depthGL_m: 2, embedment_m: 2, fck_Nmm2: 24, gamma_kNm3: 24.5 },
+          arrangement: { rows: 3, cols: 3, spacingX_m: 3, spacingY_m: 3, inclination_deg: 0, omittedIds: [] },
+          loadCases: [
+            { id: "P", name: "常時", type: "permanent", V_kN: 12000, Hx_kN: 800, Hy_kN: 0, Mx_kNm: 0, My_kNm: 2400 },
+            { id: "E", name: "L2", type: "seismic_l2_t1", V_kN: 12000, Hx_kN: 2000, Hy_kN: 0, Mx_kNm: 0, My_kNm: 4000 },
+          ],
+        };
+
+        const outCip = PF.calc.design.run(cip1);
+        const permCip = outCip.cases.find(function (c) {
+          return c.loadCase.type === "permanent";
+        });
+        const l2Cip = outCip.cases.find(function (c) {
+          return c.loadCase.type === "seismic_l2_t1";
+        });
+        assert("CIP Ra finite (CIP-1)", Number.isFinite(permCip.bearing.ra), "Ra=" + permCip.bearing.ra);
+        assert("L2 raApplicable false", l2Cip.bearing.raApplicable === false && l2Cip.bearing.ra === null);
+
+        const rotSpec = {
+          pileType: "rotary_steel",
+          method: "rotary",
+          bearingType: "end_bearing",
+          diameter_m: 0.8,
+          length_m: 15,
+          rotaryBladeRatio: 1.5,
+          wallThickness_mm: 12,
+          corrosionAllowance_mm: 1,
+          E_kNm2: 2.0e8,
+        };
+        const rotLayers = PF.calc.soil.buildLayers([
+          { id: "S", name: "砂", thickness_m: 30, soilType: "sand", nValue: 40, gamma_kNm3: 18, gammaSat_kNm3: 20 },
+        ]);
+        const rot = PF.calc.bearing.calculate({
+          spec: rotSpec,
+          footing: { depthGL_m: 2 },
+          layers: rotLayers,
+          loadType: "permanent",
+          deByLayerId: {},
+          gwl_m: 2,
+        });
+        const Aw = Math.PI / 4 * Math.pow(1.5 * 0.8, 2);
+        assert("rotary Aw", approx(rot.ap, Aw, 1e-6), "ap=" + rot.ap + " Aw=" + Aw);
+      }
+
+      const end = document.createElement("p");
+      end.innerHTML = failed
+        ? '<strong class="fail">失敗: ' + failed + " 件</strong>"
+        : '<strong class="pass">すべて成功</strong>';
+      document.body.appendChild(end);
+    </script>
+  </body>
+</html>
