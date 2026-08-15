@@ -89,6 +89,7 @@
       const id = panel.id.replace("tab-", "");
       panel.hidden = id !== name;
     });
+    if (last) renderDrawings(last);
   }
 
   function fillMethodOptions() {
@@ -428,11 +429,64 @@
     PF.report.render(el, result);
   }
 
+  function clearCanvas(id) {
+    const c = $(id);
+    if (!c || typeof c.getContext !== "function") return;
+    const ctx = c.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+  }
+
   function clearResults() {
     $("stabilityOut").innerHTML = "";
     $("sectionOut").innerHTML = "";
     $("compareOut").innerHTML = "";
     $("reportRoot").innerHTML = "";
+    clearCanvas("soilLog");
+    clearCanvas("arrCanvas");
+    clearCanvas("mDiagram");
+  }
+
+  function renderDrawings(result) {
+    if (!result || !result.project) return;
+    const project = result.project;
+    const ground = project.ground || {};
+    const footing = project.footing || {};
+    const spec = project.pileSpec || {};
+    const arr = project.arrangement || {};
+    const layers = PF.calc.soil.buildLayers(ground.layers);
+    const head = footing.depthGL_m;
+    const tip = Number(head) + Number(spec.length_m);
+
+    if (PF.draw.soilLog && typeof PF.draw.soilLog.render === "function") {
+      PF.draw.soilLog.render($("soilLog"), {
+        layers: layers,
+        gwl_m: ground.groundWaterLevel_m,
+        headDepth_m: head,
+        tipDepth_m: tip,
+      });
+    }
+
+    if (PF.draw.arrangement && typeof PF.draw.arrangement.render === "function") {
+      PF.draw.arrangement.render($("arrCanvas"), {
+        footing: footing,
+        nodes: result.nodes,
+        omittedIds: arr.omittedIds,
+        diameter_m: spec.diameter_m,
+        rows: arr.rows,
+        cols: arr.cols,
+        spacingX_m: arr.spacingX_m,
+        spacingY_m: arr.spacingY_m,
+      });
+    }
+
+    const c0 = result.cases && result.cases[0];
+    const p0 = c0 && c0.piles && c0.piles[0];
+    const pts = p0 && p0.chang && p0.chang.points;
+    if (pts && PF.draw.diagrams && typeof PF.draw.diagrams.render === "function") {
+      const el = $("mDiagram");
+      if (el) PF.draw.diagrams.render(el, { points: pts });
+    }
   }
 
   function recalc() {
@@ -445,12 +499,7 @@
       renderSection(last);
       renderCompare(last);
       renderReport(last);
-      if (PF.draw && PF.draw.soilLog && PF.draw.soilLog.render) {
-        PF.draw.soilLog.render($("soilLog"), last);
-      }
-      if (PF.draw && PF.draw.arrangement && PF.draw.arrangement.render) {
-        PF.draw.arrangement.render($("arrCanvas"), last);
-      }
+      renderDrawings(last);
     } catch (e) {
       last = null;
       err.hidden = false;
