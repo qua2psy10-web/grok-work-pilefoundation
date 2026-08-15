@@ -18,6 +18,8 @@ const files = [
   "js/calc/liquefaction.js",
   "js/calc/bearing.js",
   "js/calc/springs.js",
+  "js/calc/arrangement.js",
+  "js/calc/displacement.js",
 ];
 
 const context = { window: {}, console };
@@ -361,6 +363,71 @@ const hinge = PF.calc.springs.calculate({
 });
 assert("hinge K4=0", hinge.K4 === 0 && hinge.K2 === 0);
 assert("hinge K1", approx(hinge.K1, 2 * EI * Math.pow(beta, 3), 1e-3));
+
+const nodes1 = PF.calc.arrangement.nodes(1, 1, 3, 3, []);
+assert("1 pile at origin", nodes1.length === 1 && nodes1[0].x === 0 && nodes1[0].y === 0);
+
+const grid = PF.calc.arrangement.nodes(3, 3, 3, 3, []);
+assert("3x3 count", grid.length === 9);
+assert("3x3 corner", grid.some(function (n) { return n.id === "r0c0" && n.x === -3 && n.y === -3; }));
+const hole = PF.calc.arrangement.nodes(3, 3, 3, 3, ["r1c1"]);
+assert("omit center", hole.length === 8 && hole.every(function (n) { return n.id !== "r1c1"; }));
+
+const kv = 1e6;
+const one = PF.calc.displacement.solveCase({
+  nodes: nodes1,
+  kv: kv,
+  springs: spr,
+  V: 3000,
+  H: 400,
+  M: 200,
+});
+assert("1pile P=V", approx(one.piles[0].P, 3000, 1e-4));
+assert("1pile H=H", approx(one.piles[0].H, 400, 1e-3));
+
+const twoNodes = [
+  { id: "a", x: -1.5, y: 0 },
+  { id: "b", x: 1.5, y: 0 },
+];
+const twoV = PF.calc.displacement.solveCase({ nodes: twoNodes, kv: kv, springs: spr, V: 4000, H: 0, M: 0 });
+assert("2pile split V", approx(twoV.piles[0].P, 2000, 0.1) && approx(twoV.piles[1].P, 2000, 0.1));
+assert("2pile no rot", approx(twoV.rotation, 0, 1e-8));
+
+const twoM = PF.calc.displacement.solveCase({ nodes: twoNodes, kv: kv, springs: spr, V: 0, H: 0, M: 3000 });
+assert("2pile couple", approx(twoM.piles[0].P + twoM.piles[1].P, 0, 0.1));
+// K4 carries part of M, so Σ(P x + Mpile) = M, not Σ P x alone.
+assert("2pile Mx", approx(
+  twoM.piles[0].P * twoM.piles[0].x + twoM.piles[0].M +
+  twoM.piles[1].P * twoM.piles[1].x + twoM.piles[1].M,
+  3000,
+  1
+));
+
+const ident = PF.calc.displacement.solve3(
+  [[2, 0, 0], [0, 3, 0], [0, 0, 4]],
+  [6, 12, 20]
+);
+assert("solve3 diagonal", approx(ident[0], 3, 1e-12) && approx(ident[1], 4, 1e-12) && approx(ident[2], 5, 1e-12));
+
+let singular = false;
+try {
+  PF.calc.displacement.solve3([[1, 2, 3], [2, 4, 6], [1, 1, 1]], [1, 2, 3]);
+} catch (e) {
+  singular = true;
+}
+assert("solve3 singular throws", singular);
+
+const tilted = PF.calc.displacement.solveCase({
+  nodes: nodes1,
+  kv: kv,
+  springs: spr,
+  V: 3000,
+  H: 0,
+  M: 0,
+  inclination_deg: 10,
+});
+assert("inclination flag", Array.isArray(tilted.flags) && tilted.flags.indexOf("斜杭は鉛直として処理（傾斜は未対応）") !== -1);
+assert("inclination still vertical", approx(tilted.piles[0].P, 3000, 1e-4));
 
 if (failed) {
   console.error(failed + " failed");
