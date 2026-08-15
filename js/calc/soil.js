@@ -22,6 +22,24 @@ window.PileFoundation.calc.soil = (function () {
     });
   }
 
+  function weightedN(layers, from, to) {
+    const list = layers || [];
+    const needBuild = list.some(function (layer) {
+      return !Number.isFinite(layer.depthTop) || !Number.isFinite(layer.depthBottom);
+    });
+    const built = needBuild ? buildLayers(list) : list;
+    let weighted = 0;
+    let totalLen = 0;
+    built.forEach(function (layer) {
+      const hit = overlap(from, to, layer.depthTop, layer.depthBottom);
+      if (hit.length > 0) {
+        weighted += Number(layer.nValue) * hit.length;
+        totalLen += hit.length;
+      }
+    });
+    return totalLen > 0 ? weighted / totalLen : 0;
+  }
+
   function tipAverageN(layers, tipDepth, D) {
     const from = tipDepth - D;
     const to = tipDepth + D;
@@ -103,6 +121,7 @@ window.PileFoundation.calc.soil = (function () {
 
   return {
     buildLayers: buildLayers,
+    weightedN: weightedN,
     tipAverageN: tipAverageN,
     skinSegments: skinSegments,
     effectivePileWeight: effectivePileWeight,

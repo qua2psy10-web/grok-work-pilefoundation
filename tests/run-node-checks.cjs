@@ -11,11 +11,13 @@ const files = [
   "js/tables/qd.js",
   "js/tables/skinFriction.js",
   "js/tables/kvCoeff.js",
+  "js/tables/khAlpha.js",
   "js/tables/liquefaction.js",
   "js/calc/project.js",
   "js/calc/soil.js",
   "js/calc/liquefaction.js",
   "js/calc/bearing.js",
+  "js/calc/springs.js",
 ];
 
 const context = { window: {}, console };
@@ -322,6 +324,43 @@ const Lval = 0.2 * sigmaV / sigmaVp;
 const R = 0.0882 * Math.sqrt(10 / 1.7);
 const FLexpect = R / Lval;
 assert("FL formula", approx(liq[0].FL, FLexpect, 1e-6));
+
+assert("khAlpha n_value permanent", T.khAlpha.alpha("n_value", "permanent") === 1);
+assert("khAlpha n_value seismic", T.khAlpha.alpha("n_value", "seismic_l1") === 2);
+assert("khAlpha borehole seismic", T.khAlpha.alpha("borehole", "seismic_l2_t1") === 8);
+assert("khAlpha temperature uses permanent", T.khAlpha.alpha("n_value", "temperature") === 1);
+
+const nHead = S.weightedN(built, 0, 4);
+assert("weightedN 0–4m", approx(nHead, 10, 1e-9), String(nHead));
+
+const E0 = 2800 * 15;
+const kH0 = (1 / 0.3) * 1 * E0;
+const kH = kH0 * Math.pow(1.2 / 0.3, -0.75);
+const I = Math.PI * Math.pow(1.2, 4) / 64;
+const EI = 2.5e7 * I;
+const beta = Math.pow((kH * 1.2) / (4 * EI), 0.25);
+const K1 = 4 * EI * Math.pow(beta, 3);
+const K2 = 2 * EI * Math.pow(beta, 2);
+const K4 = 2 * EI * beta;
+const spr = PF.calc.springs.calculate({
+  D: 1.2,
+  E: 2.5e7,
+  I: I,
+  nValue: 15,
+  loadType: "permanent",
+  e0Method: "n_value",
+});
+assert("kH", approx(spr.kH, kH, 1e-4));
+assert("beta", approx(spr.beta, beta, 1e-6));
+assert("K1 rigid", approx(spr.K1, K1, 1e-3));
+assert("K2 rigid", approx(spr.K2, K2, 1e-3));
+assert("K4 rigid", approx(spr.K4, K4, 1e-3));
+
+const hinge = PF.calc.springs.calculate({
+  D: 1.2, E: 2.5e7, I: I, nValue: 15, loadType: "permanent", e0Method: "n_value", headJoint: "hinge",
+});
+assert("hinge K4=0", hinge.K4 === 0 && hinge.K2 === 0);
+assert("hinge K1", approx(hinge.K1, 2 * EI * Math.pow(beta, 3), 1e-3));
 
 if (failed) {
   console.error(failed + " failed");
