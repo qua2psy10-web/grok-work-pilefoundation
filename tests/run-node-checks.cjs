@@ -232,6 +232,52 @@ const fric = B.calculate({
 });
 assert("friction Qp=0", approx(fric.qp, 0, 1e-9));
 
+const rotSpec = {
+  pileType: "rotary_steel",
+  method: "rotary",
+  bearingType: "end_bearing",
+  diameter_m: 0.8,
+  length_m: 15,
+  rotaryBladeRatio: 1.5,
+  wallThickness_mm: 12,
+  corrosionAllowance_mm: 1,
+  E_kNm2: 2.0e8,
+};
+const rotLayers = PF.calc.soil.buildLayers([
+  { id: "S", name: "砂", thickness_m: 30, soilType: "sand", nValue: 40, gamma_kNm3: 18, gammaSat_kNm3: 20 },
+]);
+const rot = PF.calc.bearing.calculate({
+  spec: rotSpec,
+  footing: { depthGL_m: 2 },
+  layers: rotLayers,
+  loadType: "permanent",
+  deByLayerId: {},
+  gwl_m: 2,
+});
+const Aw = Math.PI / 4 * Math.pow(1.5 * 0.8, 2);
+assert("rotary Aw", approx(rot.ap, Aw, 1e-6));
+assert("rotary qd 120N cap check", approx(rot.qd, 120 * 40, 1e-6));
+assert("rotary areaKind blade", rot.areaKind === "blade");
+
+const tEff = (12 - 1) / 1000;
+const steelA = Math.PI / 4 * (0.8 * 0.8 - Math.pow(0.8 - 2 * tEff, 2));
+assert("rotary uses steel area for Wp", rot.steelArea_m2 !== undefined && approx(rot.steelArea_m2, steelA, 1e-8));
+
+const drivenQd = PF.tables.qd.lookup({ method: "driven_hammer", soilType: "sand", nValue: 40 }).qd;
+const blowQd = PF.tables.qd.lookup({ method: "inner_excavation", soilType: "sand", nValue: 40, innerExcavationTip: "final_blow" }).qd;
+assert("inner blow qd equals driven", blowQd === drivenQd);
+
+const preQd = PF.tables.qd.lookup({ method: "pre_boring", soilType: "sand", nValue: 20 }).qd;
+assert("PHC preboring sand N20", preQd === 3000);
+
+const pipeRot = PF.calc.soil.tipArea({
+  pileType: "steel_pipe",
+  method: "rotary",
+  diameter_m: 0.8,
+  rotaryBladeRatio: 1.5,
+});
+assert("steel_pipe rotary uses Aw", approx(pipeRot, Aw, 1e-6));
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);

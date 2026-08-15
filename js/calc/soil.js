@@ -90,11 +90,11 @@ window.PileFoundation.calc.soil = (function () {
 
   function tipArea(opts) {
     const D = opts.diameter_m;
-    if (opts.pileType === "rotary_steel") {
+    if (opts.pileType === "rotary_steel" || opts.method === "rotary") {
       const blade = (opts.rotaryBladeRatio || 0) * D;
       return (Math.PI / 4) * blade * blade;
     }
-    if (opts.pileType === "steel_soil_cement") {
+    if (opts.pileType === "steel_soil_cement" || opts.method === "soil_cement") {
       const col = opts.soilCementDiameter_m == null ? D : opts.soilCementDiameter_m;
       return (Math.PI / 4) * col * col;
     }

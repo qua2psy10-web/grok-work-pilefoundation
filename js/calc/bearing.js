@@ -54,6 +54,7 @@ window.PileFoundation.calc.bearing = (function () {
 
     const ap = soil.tipArea({
       pileType: spec.pileType,
+      method: spec.method,
       diameter_m: D,
       rotaryBladeRatio: spec.rotaryBladeRatio,
       soilCementDiameter_m: spec.soilCementDiameter_m,
@@ -128,7 +129,8 @@ window.PileFoundation.calc.bearing = (function () {
     }
 
     const aKv = tables.kvCoeff.a(spec.pileType, L, D);
-    const kv = aKv * (ap * Number(spec.E_kNm2) / L);
+    const aShaft = (Math.PI / 4) * D * D;
+    const kv = aKv * (aShaft * Number(spec.E_kNm2) / L);
 
     const flags = [];
     if (L - D < L) {
