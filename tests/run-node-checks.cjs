@@ -20,6 +20,7 @@ const files = [
   "js/calc/springs.js",
   "js/calc/arrangement.js",
   "js/calc/displacement.js",
+  "js/calc/chang.js",
 ];
 
 const context = { window: {}, console };
@@ -428,6 +429,55 @@ const tilted = PF.calc.displacement.solveCase({
 });
 assert("inclination flag", Array.isArray(tilted.flags) && tilted.flags.indexOf("斜杭は鉛直として処理（傾斜は未対応）") !== -1);
 assert("inclination still vertical", approx(tilted.piles[0].P, 3000, 1e-4));
+
+const H = 400;
+const Mhead = 200;
+const ch = PF.calc.chang.profile({
+  H: H,
+  M: Mhead,
+  beta: spr.beta,
+  EI: EI,
+  kH: spr.kH,
+  D: 1.2,
+  length: 18,
+  dz: 0.5,
+  K1: spr.K1,
+  K2: spr.K2,
+  K4: spr.K4,
+});
+const ySpring = (spr.K4 * H - spr.K2 * Mhead) / (spr.K1 * spr.K4 - spr.K2 * spr.K2);
+assert("chang y0 matches spring", approx(ch.y0, ySpring, 1e-8));
+assert("chang y(0)", approx(ch.points[0].y, ch.y0, 1e-8));
+assert("chang has depth points", ch.points.length > 10);
+assert("chang last z", approx(ch.points[ch.points.length - 1].z, 18, 1e-9));
+assert("chang M(0) matches head M", approx(ch.points[0].M, Mhead, 0.05 * Math.abs(Mhead)));
+assert("chang S(0) matches head H", approx(ch.points[0].S, H, 0.05 * Math.abs(H)));
+
+const chNoK = PF.calc.chang.profile({
+  H: H,
+  M: Mhead,
+  beta: spr.beta,
+  EI: EI,
+  kH: spr.kH,
+  D: 1.2,
+  length: 18,
+});
+assert("chang y0 without K uses rigid formula", approx(chNoK.y0, (H - spr.beta * Mhead) / (2 * EI * Math.pow(spr.beta, 3)), 1e-8));
+
+const chHinge = PF.calc.chang.profile({
+  H: H,
+  M: 0,
+  beta: hinge.beta,
+  EI: EI,
+  kH: hinge.kH,
+  D: 1.2,
+  length: 18,
+  K1: hinge.K1,
+  K2: hinge.K2,
+  K4: hinge.K4,
+});
+assert("chang hinge y0 = H/K1", approx(chHinge.y0, H / hinge.K1, 1e-8));
+assert("chang hinge M(0) ~ 0", approx(chHinge.points[0].M, 0, 1e-6 * Math.abs(H) + 1e-9));
 
 if (failed) {
   console.error(failed + " failed");
