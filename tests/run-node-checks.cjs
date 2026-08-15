@@ -13,6 +13,7 @@ const files = [
   "js/tables/kvCoeff.js",
   "js/tables/khAlpha.js",
   "js/tables/liquefaction.js",
+  "js/tables/allowableStress.js",
   "js/calc/project.js",
   "js/calc/soil.js",
   "js/calc/liquefaction.js",
@@ -21,6 +22,7 @@ const files = [
   "js/calc/arrangement.js",
   "js/calc/displacement.js",
   "js/calc/chang.js",
+  "js/calc/section.js",
 ];
 
 const context = { window: {}, console };
@@ -478,6 +480,31 @@ const chHinge = PF.calc.chang.profile({
 });
 assert("chang hinge y0 = H/K1", approx(chHinge.y0, H / hinge.K1, 1e-8));
 assert("chang hinge M(0) ~ 0", approx(chHinge.points[0].M, 0, 1e-6 * Math.abs(H) + 1e-9));
+
+const sec = PF.calc.section.check({
+  spec: valid.pileSpec,
+  loadType: "permanent",
+  P_kN: 2000,
+  M_kNm: 400,
+  H_kN: 150,
+});
+assert("CIP section has sigma_c", Number.isFinite(sec.sigma_c));
+assert("L1 applicable", sec.checkApplicable === true);
+assert("CIP not approx", sec.approximate === false);
+
+const secL2 = PF.calc.section.check({ spec: valid.pileSpec, loadType: "seismic_l2_t1", P_kN: 2000, M_kNm: 800, H_kN: 300 });
+assert("L2 section not judged", secL2.checkApplicable === false);
+assert("L2 still has sigma_c", Number.isFinite(secL2.sigma_c));
+assert("L2 ok fields null", secL2.ok_c === null && secL2.ok_s === null && secL2.ok_tau === null);
+
+const steelSec = PF.calc.section.check({
+  spec: { pileType: "steel_pipe", diameter_m: 0.8, wallThickness_mm: 12, corrosionAllowance_mm: 1 },
+  loadType: "permanent",
+  P_kN: 1500,
+  M_kNm: 200,
+  H_kN: 100,
+});
+assert("steel sigma finite", Number.isFinite(steelSec.sigma_c) || Number.isFinite(steelSec.sigma));
 
 if (failed) {
   console.error(failed + " failed");
