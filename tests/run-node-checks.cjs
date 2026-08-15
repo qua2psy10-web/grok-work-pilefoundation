@@ -6,6 +6,10 @@ const root = path.join(__dirname, "..");
 const files = [
   "js/namespace.js",
   "js/format.js",
+  "js/tables/materials.js",
+  "js/tables/safetyFactors.js",
+  "js/tables/qd.js",
+  "js/tables/skinFriction.js",
   "js/calc/project.js",
 ];
 
@@ -119,6 +123,32 @@ try {
   threw = /version/.test(e.message);
 }
 assert("unknown version throws", threw);
+
+const T = PF.tables;
+assert("CIP sand N30 qd", T.qd.lookup({ method: "cast_in_place", soilType: "sand", nValue: 30 }).qd === 3000);
+assert("CIP sand N50 capped", T.qd.lookup({ method: "cast_in_place", soilType: "sand", nValue: 50 }).qd === 3000);
+assert("driven N40", T.qd.lookup({ method: "driven_hammer", soilType: "sand", nValue: 40 }).qd === 12000);
+assert("rotary 1.5 sand N40", T.qd.lookup({ method: "rotary", soilType: "sand", nValue: 40, rotaryBladeRatio: 1.5 }).qd === 4800);
+assert("rotary 1.5 sand N60 cap", T.qd.lookup({ method: "rotary", soilType: "sand", nValue: 60, rotaryBladeRatio: 1.5 }).qd === 6000);
+assert("inner milk sand N40", T.qd.lookup({ method: "inner_excavation", soilType: "sand", nValue: 40, innerExcavationTip: "cement_milk" }).qd === 6000);
+assert("inner blow uses driven", T.qd.lookup({ method: "inner_excavation", soilType: "sand", nValue: 40, innerExcavationTip: "final_blow" }).qd === 12000);
+assert("soil cement area flag", T.qd.lookup({ method: "soil_cement", soilType: "sand", nValue: 20 }).areaKind === "soil_cement_column");
+assert("rotary area flag", T.qd.lookup({ method: "rotary", soilType: "sand", nValue: 20, rotaryBladeRatio: 1.5 }).areaKind === "blade");
+
+assert("CIP sand fi N20", T.skinFriction.fi({ method: "cast_in_place", soilType: "sand", nValue: 20 }).fi === 100);
+assert("CIP sand fi N50 cap", T.skinFriction.fi({ method: "cast_in_place", soilType: "sand", nValue: 50 }).fi === 200);
+assert("CIP clay N20 cap 150", T.skinFriction.fi({ method: "cast_in_place", soilType: "clay", nValue: 20 }).fi === 150);
+assert("CIP clay N=4 without c skipped", T.skinFriction.fi({ method: "cast_in_place", soilType: "clay", nValue: 4 }).skip === true);
+assert("driven sand 2N", T.skinFriction.fi({ method: "driven_hammer", soilType: "sand", nValue: 20 }).fi === 40);
+
+assert("push n permanent", T.safetyFactors.pushN("permanent") === 3);
+assert("push n L1", T.safetyFactors.pushN("seismic_l1") === 2);
+assert("push n L2 is null", T.safetyFactors.pushN("seismic_l2_t1") === null);
+assert("pull n permanent", T.safetyFactors.pullN("permanent") === 3);
+assert("pull n L1", T.safetyFactors.pullN("seismic_l1") === 1.5);
+assert("gamma w default", T.materials.GAMMA_W === 10);
+assert("gamma c default", T.materials.GAMMA_CONCRETE === 24.5);
+assert("gamma steel", T.materials.GAMMA_STEEL === 78.5);
 
 if (failed) {
   console.error(failed + " failed");
