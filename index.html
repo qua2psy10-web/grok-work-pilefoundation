@@ -18,6 +18,35 @@
       本ツールは平成24年道路橋示方書を参照した設計補助であり、示方書の全文準拠・設計認証ソフトではない。係数は参考値で画面上書きできる。L2 および一部杭種の断面は簡易または対象外である。正式設計では適用基準の原典、道路管理者の要領、載荷試験・施工管理の適用範囲を確認すること。
     </div>
 
+    <div class="no-print" id="presetBar">
+      <div class="panel" style="margin: 0.75rem 1.5rem 0;">
+        <h2>プリセット・保存</h2>
+        <div class="field-grid cols-3">
+          <label>組み込みプリセット
+            <select id="presetBuiltin"></select>
+          </label>
+          <label>保存名
+            <input type="text" id="saveCaseName" placeholder="例）A1-P1 検討1" />
+          </label>
+          <label>保存済み
+            <select id="presetSaved">
+              <option value="">（なし）</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions actions-inline">
+          <button type="button" id="btnApplyPreset">プリセット適用</button>
+          <button type="button" class="secondary" id="btnSaveCase">保存</button>
+          <button type="button" class="secondary" id="btnLoadSaved">読込</button>
+          <button type="button" class="secondary" id="btnDeleteSaved">削除</button>
+          <button type="button" class="secondary" id="btnExportJson">JSON 出力</button>
+          <button type="button" class="secondary" id="btnImportJson">JSON 読込</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden />
+        </div>
+        <p class="field-hint">保存はブラウザの localStorage に残ります。JSON でファイル共有もできます。</p>
+      </div>
+    </div>
+
     <nav class="tabs no-print" role="tablist">
       <button type="button" data-tab="soil" class="active">地盤</button>
       <button type="button" data-tab="spec">杭仕様</button>
@@ -32,6 +61,30 @@
     <div id="calcError" class="no-print" hidden></div>
 
     <section class="tab-panel no-print" id="tab-soil">
+      <div class="panel">
+        <h2>案件情報</h2>
+        <div class="field-grid cols-3">
+          <label>案件名
+            <input type="text" id="projectName" />
+          </label>
+          <label>作成者
+            <input type="text" id="author" />
+          </label>
+          <label>作成日
+            <input type="date" id="date" />
+          </label>
+          <label>橋梁名
+            <input type="text" id="bridgeName" />
+          </label>
+          <label>位置
+            <input type="text" id="location" />
+          </label>
+          <label class="full">備考
+            <input type="text" id="notes" />
+          </label>
+        </div>
+      </div>
+
       <div class="panel">
         <h2>地盤条件</h2>
         <div class="field-grid cols-3">

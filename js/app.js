@@ -127,35 +127,54 @@
     }
   }
 
+  function attrNum(v, fallback) {
+    if (v == null || v === "") return fallback === undefined ? "" : fallback;
+    if (typeof v === "number" && !Number.isFinite(v)) return fallback === undefined ? "" : fallback;
+    return v;
+  }
+
   function addLayerRow(data) {
     data = data || {};
+    const thk = attrNum(data.thickness_m != null ? data.thickness_m : data.thickness, 5);
+    const n = attrNum(data.nValue, 10);
+    const gamma = attrNum(data.gamma_kNm3 != null ? data.gamma_kNm3 : data.gamma, 18);
+    const gammaSat = attrNum(data.gammaSat_kNm3 != null ? data.gammaSat_kNm3 : data.gammaSat, 20);
+    const c = attrNum(data.cohesion_kNm2);
+    const fc = attrNum(data.fc_pct);
+    const d50 = attrNum(data.d50_mm);
+    const liq = data.liquefiable ? " checked" : "";
     const tr = document.createElement("tr");
     tr.innerHTML =
       '<td><input type="text" class="ly-name" value="' + escapeHtml(data.name || "層") + '" /></td>' +
-      '<td><input type="number" class="ly-thk" value="' + (data.thickness != null ? data.thickness : 5) + '" step="0.1" min="0" /></td>' +
+      '<td><input type="number" class="ly-thk" value="' + thk + '" step="0.1" min="0" /></td>' +
       '<td><select class="ly-type">' + soilTypeSelectHtml(data.soilType || "sand") + "</select></td>" +
-      '<td><input type="number" class="ly-n" value="' + (data.nValue != null ? data.nValue : 10) + '" step="1" min="0" /></td>' +
-      '<td><input type="number" class="ly-gamma" value="' + (data.gamma != null ? data.gamma : 18) + '" step="0.1" /></td>' +
-      '<td><input type="number" class="ly-gammaSat" value="' + (data.gammaSat != null ? data.gammaSat : 20) + '" step="0.1" /></td>' +
-      '<td><input type="number" class="ly-c" step="0.1" /></td>' +
-      '<td><input type="number" class="ly-fc" step="0.1" /></td>' +
-      '<td><input type="number" class="ly-d50" step="0.01" /></td>' +
-      '<td class="center"><input type="checkbox" class="ly-liq" /></td>' +
+      '<td><input type="number" class="ly-n" value="' + n + '" step="1" min="0" /></td>' +
+      '<td><input type="number" class="ly-gamma" value="' + gamma + '" step="0.1" /></td>' +
+      '<td><input type="number" class="ly-gammaSat" value="' + gammaSat + '" step="0.1" /></td>' +
+      '<td><input type="number" class="ly-c" value="' + c + '" step="0.1" /></td>' +
+      '<td><input type="number" class="ly-fc" value="' + fc + '" step="0.1" /></td>' +
+      '<td><input type="number" class="ly-d50" value="' + d50 + '" step="0.01" /></td>' +
+      '<td class="center"><input type="checkbox" class="ly-liq"' + liq + " /></td>" +
       '<td><button type="button" class="secondary ly-del">削除</button></td>';
     $("layerBody").appendChild(tr);
   }
 
   function addLoadRow(data) {
     data = data || {};
+    const V = attrNum(data.V_kN != null ? data.V_kN : data.V, 0);
+    const Hx = attrNum(data.Hx_kN != null ? data.Hx_kN : data.Hx, 0);
+    const Hy = attrNum(data.Hy_kN != null ? data.Hy_kN : data.Hy, 0);
+    const Mx = attrNum(data.Mx_kNm != null ? data.Mx_kNm : data.Mx, 0);
+    const My = attrNum(data.My_kNm != null ? data.My_kNm : data.My, 0);
     const tr = document.createElement("tr");
     tr.innerHTML =
       '<td><input type="text" class="lc-name" value="' + escapeHtml(data.name || "ケース") + '" /></td>' +
       '<td><select class="lc-type">' + loadTypeSelectHtml(data.type || "permanent") + "</select></td>" +
-      '<td><input type="number" class="lc-V" value="' + (data.V != null ? data.V : 0) + '" step="10" /></td>' +
-      '<td><input type="number" class="lc-Hx" value="' + (data.Hx != null ? data.Hx : 0) + '" step="10" /></td>' +
-      '<td><input type="number" class="lc-Hy" value="' + (data.Hy != null ? data.Hy : 0) + '" step="10" /></td>' +
-      '<td><input type="number" class="lc-Mx" value="' + (data.Mx != null ? data.Mx : 0) + '" step="10" /></td>' +
-      '<td><input type="number" class="lc-My" value="' + (data.My != null ? data.My : 0) + '" step="10" /></td>' +
+      '<td><input type="number" class="lc-V" value="' + V + '" step="10" /></td>' +
+      '<td><input type="number" class="lc-Hx" value="' + Hx + '" step="10" /></td>' +
+      '<td><input type="number" class="lc-Hy" value="' + Hy + '" step="10" /></td>' +
+      '<td><input type="number" class="lc-Mx" value="' + Mx + '" step="10" /></td>' +
+      '<td><input type="number" class="lc-My" value="' + My + '" step="10" /></td>' +
       '<td><button type="button" class="secondary lc-del">削除</button></td>';
     $("loadBody").appendChild(tr);
   }
@@ -220,11 +239,23 @@
     }).filter(Boolean);
   }
 
+  function textId(id) {
+    const el = $(id);
+    return el ? String(el.value || "") : "";
+  }
+
   function readProject() {
     const method = $("method").value;
     return {
       version: 1,
-      meta: { projectName: "", bridgeName: "", location: "", author: "", date: "", notes: "" },
+      meta: {
+        projectName: textId("projectName"),
+        bridgeName: textId("bridgeName"),
+        location: textId("location"),
+        author: textId("author"),
+        date: textId("date"),
+        notes: textId("notes"),
+      },
       ground: {
         groundWaterLevel_m: numId("gwl"),
         groundType: $("groundType").value,
@@ -271,6 +302,143 @@
       loadCases: readLoadCases(),
       tableOverrides: {},
     };
+  }
+
+  function setVal(id, value) {
+    const el = $(id);
+    if (!el) return;
+    if (value == null || (typeof value === "number" && !Number.isFinite(value))) {
+      el.value = "";
+      return;
+    }
+    el.value = String(value);
+  }
+
+  function writeProject(obj) {
+    const p = obj && obj.data && !obj.ground ? obj.data : obj;
+    if (!p || typeof p !== "object") return;
+    const meta = p.meta || {};
+    const ground = p.ground || {};
+    const spec = p.pileSpec || {};
+    const footing = p.footing || {};
+    const arr = p.arrangement || {};
+
+    setVal("projectName", meta.projectName);
+    setVal("author", meta.author);
+    setVal("date", meta.date);
+    setVal("bridgeName", meta.bridgeName);
+    setVal("location", meta.location);
+    setVal("notes", meta.notes);
+
+    setVal("gwl", ground.groundWaterLevel_m);
+    setVal("groundType", ground.groundType);
+    setVal("khL1", ground.khL1);
+    setVal("khL2t1", ground.khL2t1);
+    setVal("khL2t2", ground.khL2t2);
+
+    const layerBody = $("layerBody");
+    layerBody.innerHTML = "";
+    (ground.layers || []).forEach(function (layer) {
+      addLayerRow(layer);
+    });
+    if (!layerBody.querySelector("tr")) addLayerRow();
+
+    setVal("pileType", spec.pileType);
+    fillMethodOptions();
+    setVal("method", spec.method);
+    updateSpecVisibility();
+    setVal("bearingType", spec.bearingType);
+    setVal("diameter", spec.diameter_m);
+    setVal("length", spec.length_m);
+    setVal("wallThickness", spec.wallThickness_mm);
+    setVal("corrosion", spec.corrosionAllowance_mm);
+    if (spec.rotaryBladeRatio != null) {
+      const r = Number(spec.rotaryBladeRatio);
+      setVal("rotaryBladeRatio", r === 2 ? "2.0" : spec.rotaryBladeRatio);
+    }
+    if (spec.innerExcavationTip) setVal("innerExcavationTip", spec.innerExcavationTip);
+    setVal("E", spec.E_kNm2);
+    setVal("fck", spec.fck_Nmm2);
+    setVal("rebarGrade", spec.rebarGrade);
+    setVal("rebarDia", spec.rebarDia_mm);
+    setVal("rebarCount", spec.rebarCount);
+    setVal("cover", spec.cover_mm);
+    setVal("stirrupDia", spec.stirrupDia_mm);
+    setVal("stirrupPitch", spec.stirrupPitch_mm);
+    setVal("headJoint", spec.headJoint);
+
+    setVal("Lx", footing.Lx_m);
+    setVal("Ly", footing.Ly_m);
+    setVal("footingThk", footing.thickness_m);
+    setVal("depthGL", footing.depthGL_m);
+    setVal("embedment", footing.embedment_m);
+
+    setVal("rows", arr.rows);
+    setVal("cols", arr.cols);
+    setVal("spacingX", arr.spacingX_m);
+    setVal("spacingY", arr.spacingY_m);
+    setVal("inclination", arr.inclination_deg);
+    setVal("omittedIds", (arr.omittedIds || []).join(", "));
+
+    const loadBody = $("loadBody");
+    loadBody.innerHTML = "";
+    (p.loadCases || []).forEach(function (lc) {
+      addLoadRow(lc);
+    });
+    if (!loadBody.querySelector("tr")) addLoadRow();
+  }
+
+  function fillPresetSelects() {
+    const sel = $("presetBuiltin");
+    if (!sel || !PF.presets) return;
+    sel.innerHTML = (PF.presets.builtin || []).map(function (p) {
+      return '<option value="' + escapeHtml(p.id || "") + '">' + escapeHtml(p.name || p.id || "プリセット") + "</option>";
+    }).join("");
+    refreshSavedSelect();
+  }
+
+  function refreshSavedSelect() {
+    const sel = $("presetSaved");
+    if (!sel || !PF.presets || typeof PF.presets.loadAll !== "function") return;
+    const list = PF.presets.loadAll() || [];
+    const cur = sel.value;
+    sel.innerHTML =
+      '<option value="">（なし）</option>' +
+      list.map(function (c) {
+        return '<option value="' + escapeHtml(c.name) + '">' + escapeHtml(c.name) + "</option>";
+      }).join("");
+    if (cur && list.some(function (c) { return c.name === cur; })) sel.value = cur;
+  }
+
+  function findBuiltin(id) {
+    const list = (PF.presets && PF.presets.builtin) || [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function findSaved(name) {
+    const list = (PF.presets && PF.presets.loadAll()) || [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].name === name) return list[i];
+    }
+    return null;
+  }
+
+  function applyProjectData(obj) {
+    writeProject(obj);
+    recalc();
+  }
+
+  function downloadText(filename, text) {
+    const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function mm(m) {
@@ -543,10 +711,18 @@
     }
   }
 
+  const PRESET_IDS = {
+    presetBuiltin: true,
+    presetSaved: true,
+    saveCaseName: true,
+    importFile: true,
+  };
+
   function onFieldEvent(e) {
     const t = e.target;
     if (!t) return;
     if (t.closest && t.closest(".tabs")) return;
+    if (PRESET_IDS[t.id]) return;
     if (t.id === "pileType") {
       fillMethodOptions();
       updateSpecVisibility();
@@ -560,6 +736,7 @@
   function init() {
     fillMethodOptions();
     updateSpecVisibility();
+    fillPresetSelects();
 
     document.querySelectorAll(".tabs button").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -569,6 +746,81 @@
 
     $("printReport").addEventListener("click", function () {
       window.print();
+    });
+
+    $("btnApplyPreset").addEventListener("click", function () {
+      const p = findBuiltin($("presetBuiltin").value);
+      if (!p) return;
+      applyProjectData(p.data || p);
+    });
+
+    $("btnSaveCase").addEventListener("click", function () {
+      const name =
+        $("saveCaseName").value.trim() ||
+        textId("projectName").trim() ||
+        "無題";
+      PF.presets.save(name, readProject());
+      $("saveCaseName").value = name;
+      refreshSavedSelect();
+      $("presetSaved").value = name;
+    });
+
+    $("btnLoadSaved").addEventListener("click", function () {
+      const name = $("presetSaved").value;
+      if (!name) {
+        window.alert("保存済み条件を選んでください。");
+        return;
+      }
+      const entry = findSaved(name);
+      if (!entry) {
+        window.alert("条件が見つかりません。");
+        refreshSavedSelect();
+        return;
+      }
+      applyProjectData(entry.data || entry);
+      $("saveCaseName").value = entry.name || name;
+    });
+
+    $("btnDeleteSaved").addEventListener("click", function () {
+      const name = $("presetSaved").value;
+      if (!name) {
+        window.alert("削除する条件を選んでください。");
+        return;
+      }
+      if (!window.confirm("この保存条件を削除しますか？")) return;
+      PF.presets.remove(name);
+      refreshSavedSelect();
+    });
+
+    $("btnExportJson").addEventListener("click", function () {
+      const name =
+        $("saveCaseName").value.trim() ||
+        textId("projectName").trim() ||
+        "pile-foundation";
+      const json = PF.presets.serialize(readProject());
+      const safe = name.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40);
+      downloadText((safe || "pile-foundation") + ".json", json);
+    });
+
+    $("btnImportJson").addEventListener("click", function () {
+      $("importFile").click();
+    });
+
+    $("importFile").addEventListener("change", function () {
+      const file = $("importFile").files && $("importFile").files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const parsed = PF.presets.parse(String(reader.result));
+          applyProjectData(parsed);
+          window.alert("JSON を読み込みました。");
+        } catch (err) {
+          window.alert("読込に失敗しました: " + (err.message || err));
+        }
+        $("importFile").value = "";
+      };
+      reader.readAsText(file, "utf-8");
     });
 
     document.addEventListener("input", onFieldEvent);

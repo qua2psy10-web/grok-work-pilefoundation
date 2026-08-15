@@ -28,6 +28,7 @@ const files = [
   "js/calc/spacing.js",
   "js/calc/compare.js",
   "js/calc/design.js",
+  "js/presets.js",
 ];
 
 const context = { window: {}, console };
@@ -558,6 +559,16 @@ assert("design empty layers throws", threw);
 const cmp = PF.calc.compare.run(valid);
 assert("compare 3 rows", cmp.rows && cmp.rows.length === 3);
 assert("compare has CIP ra", Number.isFinite(cmp.rows[0].raPermanent));
+
+const b0 = PF.presets.builtin[0];
+const data0 = b0.data || b0;
+const run0 = PF.calc.design.run(data0);
+const perm = run0.cases.find(function (c) { return c.loadCase.type === "permanent"; }) || run0.cases[0];
+assert("preset0 has Ra", Number.isFinite(perm.bearing.ra));
+
+let verThrow = false;
+try { PF.presets.parse(JSON.stringify({ version: 99 })); } catch (e) { verThrow = /version/.test(e.message); }
+assert("preset unknown version throws", verThrow);
 
 if (failed) {
   console.error(failed + " failed");
