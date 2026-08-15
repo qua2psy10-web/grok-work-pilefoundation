@@ -7,10 +7,10 @@
 ## 場所
 
 ```
-/Users/qitengyiming/Documents/Grok/work/pile-foundation/.worktrees/feat-h24-pile-foundation
+/Users/qitengyiming/Documents/Grok/work/pile-foundation/
 ```
 
-親リポジトリ: `/Users/qitengyiming/Documents/Grok/work/pile-foundation`
+GitHub: https://github.com/qua2psy10-web/grok-work-pilefoundation
 
 ## 起動
 

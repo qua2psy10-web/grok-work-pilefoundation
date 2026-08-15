@@ -1,13 +1,13 @@
 # セッション引き継ぎメモ
 
-最終更新: 2026-08-15（Task 19: README・SESSION・ブラウザ検算）
+最終更新: 2026-08-16（GitHub 保存）
 
 ## 作業場所
 
-- ワークツリー: `/Users/qitengyiming/Documents/Grok/work/pile-foundation/.worktrees/feat-h24-pile-foundation`
-- 親リポジトリ: `/Users/qitengyiming/Documents/Grok/work/pile-foundation`
-- ブランチ: `feat/h24-pile-foundation`
-- **GitHub: 未 push**（remote は未設定。URL を作らない）
+- ローカル: `/Users/qitengyiming/Documents/Grok/work/pile-foundation/`
+- ブランチ: `main`
+- **GitHub**: https://github.com/qua2psy10-web/grok-work-pilefoundation
+  - remote: `origin` → `https://github.com/qua2psy10-web/grok-work-pilefoundation.git`
 
 ## 決定事項
 
@@ -22,7 +22,7 @@
 ## 起動
 
 ```bash
-cd /Users/qitengyiming/Documents/Grok/work/pile-foundation/.worktrees/feat-h24-pile-foundation
+cd /Users/qitengyiming/Documents/Grok/work/pile-foundation
 open index.html
 node tests/run-node-checks.cjs
 # ブラウザ検算: open tests/calc.test.html
@@ -40,3 +40,5 @@ node tests/run-node-checks.cjs
 2. pilesoft は移植せず検算相手にする（Approach C）
 3. `feat/h24-pile-foundation` ワークツリーで Task 1–18 を実装（名前空間、参考表、支持力、液状化、バネ、変位法、Chang、断面、杭頭、画面、図、比較、計算書、プリセット）
 4. Task 19 で README・SESSION・`tests/calc.test.html` を追加
+5. `main` にマージ。参考表上書きとケース／杭の図連動を追加
+6. ユーザー作成の `qua2psy10-web/grok-work-pilefoundation` に push
