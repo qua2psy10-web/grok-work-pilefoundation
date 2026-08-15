@@ -460,9 +460,7 @@
   }
 
   function renderReport(result) {
-    const el = $("reportRoot");
-    el.innerHTML = "";
-    PF.report.render(el, result);
+    PF.report.render($("reportRoot"), result);
   }
 
   function clearCanvas(id) {
@@ -567,6 +565,10 @@
       btn.addEventListener("click", function () {
         showTab(btn.getAttribute("data-tab"));
       });
+    });
+
+    $("printReport").addEventListener("click", function () {
+      window.print();
     });
 
     document.addEventListener("input", onFieldEvent);

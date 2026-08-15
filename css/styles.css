@@ -406,12 +406,26 @@ canvas {
 }
 
 /* ===== Report (screen) ===== */
+.report-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
 #reportRoot {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 1.5rem 1.75rem 2rem;
+}
+
+#reportRoot .disclaimer-banner {
+  border: 1px solid #f0d78c;
+  border-radius: 6px;
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.85rem;
 }
 
 .report-doc h1 {
@@ -481,10 +495,19 @@ canvas {
   }
 
   #reportRoot {
+    display: block !important;
     border: none;
     box-shadow: none;
     border-radius: 0;
     padding: 0;
+  }
+
+  .report-doc h2 {
+    break-after: avoid;
+  }
+
+  .report-doc table {
+    break-inside: avoid;
   }
 
   .badge-ok {
