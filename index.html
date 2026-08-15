@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>杭基礎 設計補助ツール（H24 参照）</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header class="site-header no-print">
+      <h1>杭基礎 設計補助ツール（H24 参照）</h1>
+      <p class="lead">
+        平成24年道路橋示方書を参照した杭基礎の安定・支持力・変位法・断面の検討補助です。
+      </p>
+    </header>
+
+    <div class="disclaimer-banner no-print">
+      本ツールは平成24年道路橋示方書を参照した設計補助であり、示方書の全文準拠・設計認証ソフトではありません。係数は参考値で画面上書きできる。L2 および一部杭種の断面は簡易または対象外である。正式設計では適用基準の原典、道路管理者の要領、載荷試験・施工管理の適用範囲を確認すること。
+    </div>
+
+    <nav class="tabs no-print" role="tablist">
+      <button type="button" data-tab="soil" class="active">地盤</button>
+      <button type="button" data-tab="spec">杭仕様</button>
+      <button type="button" data-tab="arrange">配置</button>
+      <button type="button" data-tab="loads">荷重</button>
+      <button type="button" data-tab="stability">安定・支持力</button>
+      <button type="button" data-tab="section">断面・杭頭</button>
+      <button type="button" data-tab="compare">形式比較</button>
+      <button type="button" data-tab="report">計算書</button>
+    </nav>
+
+    <div id="calcError" class="no-print" hidden></div>
+
+    <section class="tab-panel no-print" id="tab-soil">
+      <div class="panel">
+        <h2>地盤条件</h2>
+        <div class="field-grid cols-3">
+          <label>地下水位 GWL [m]
+            <input type="number" id="gwl" value="2" step="0.1" />
+          </label>
+          <label>地盤種別
+            <select id="groundType">
+              <option value="I">I 種</option>
+              <option value="II" selected>II 種</option>
+              <option value="III">III 種</option>
+            </select>
+          </label>
+          <label>kh L1
+            <input type="number" id="khL1" value="0.2" step="0.01" min="0" />
+          </label>
+          <label>kh L2 Type I
+            <input type="number" id="khL2t1" value="0.8" step="0.01" min="0" />
+          </label>
+          <label>kh L2 Type II
+            <input type="number" id="khL2t2" value="1.6" step="0.01" min="0" />
+          </label>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <h2>土層</h2>
+          <div class="table-wrap">
+            <table class="edit-table">
+              <thead>
+                <tr>
+                  <th>層名</th>
+                  <th>層厚 [m]</th>
+                  <th>土質</th>
+                  <th>N</th>
+                  <th>γ [kN/m³]</th>
+                  <th>γsat [kN/m³]</th>
+                  <th>c [kN/m²]</th>
+                  <th>Fc [%]</th>
+                  <th>D50 [mm]</th>
+                  <th>液状化</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="layerBody">
+                <tr>
+                  <td><input type="text" class="ly-name" value="埋土" /></td>
+                  <td><input type="number" class="ly-thk" value="2" step="0.1" min="0" /></td>
+                  <td>
+                    <select class="ly-type">
+                      <option value="sand" selected>砂</option>
+                      <option value="clay">粘性土</option>
+                      <option value="gravel">砂れき</option>
+                      <option value="rock">岩</option>
+                    </select>
+                  </td>
+                  <td><input type="number" class="ly-n" value="5" step="1" min="0" /></td>
+                  <td><input type="number" class="ly-gamma" value="16" step="0.1" /></td>
+                  <td><input type="number" class="ly-gammaSat" value="18" step="0.1" /></td>
+                  <td><input type="number" class="ly-c" step="0.1" /></td>
+                  <td><input type="number" class="ly-fc" step="0.1" /></td>
+                  <td><input type="number" class="ly-d50" step="0.01" /></td>
+                  <td class="center"><input type="checkbox" class="ly-liq" /></td>
+                  <td><button type="button" class="secondary ly-del">削除</button></td>
+                </tr>
+                <tr>
+                  <td><input type="text" class="ly-name" value="砂" /></td>
+                  <td><input type="number" class="ly-thk" value="8" step="0.1" min="0" /></td>
+                  <td>
+                    <select class="ly-type">
+                      <option value="sand" selected>砂</option>
+                      <option value="clay">粘性土</option>
+                      <option value="gravel">砂れき</option>
+                      <option value="rock">岩</option>
+                    </select>
+                  </td>
+                  <td><input type="number" class="ly-n" value="15" step="1" min="0" /></td>
+                  <td><input type="number" class="ly-gamma" value="17" step="0.1" /></td>
+                  <td><input type="number" class="ly-gammaSat" value="19" step="0.1" /></td>
+                  <td><input type="number" class="ly-c" step="0.1" /></td>
+                  <td><input type="number" class="ly-fc" step="0.1" /></td>
+                  <td><input type="number" class="ly-d50" step="0.01" /></td>
+                  <td class="center"><input type="checkbox" class="ly-liq" /></td>
+                  <td><button type="button" class="secondary ly-del">削除</button></td>
+                </tr>
+                <tr>
+                  <td><input type="text" class="ly-name" value="支持砂" /></td>
+                  <td><input type="number" class="ly-thk" value="12" step="0.1" min="0" /></td>
+                  <td>
+                    <select class="ly-type">
+                      <option value="sand" selected>砂</option>
+                      <option value="clay">粘性土</option>
+                      <option value="gravel">砂れき</option>
+                      <option value="rock">岩</option>
+                    </select>
+                  </td>
+                  <td><input type="number" class="ly-n" value="30" step="1" min="0" /></td>
+                  <td><input type="number" class="ly-gamma" value="18" step="0.1" /></td>
+                  <td><input type="number" class="ly-gammaSat" value="20" step="0.1" /></td>
+                  <td><input type="number" class="ly-c" step="0.1" /></td>
+                  <td><input type="number" class="ly-fc" step="0.1" /></td>
+                  <td><input type="number" class="ly-d50" step="0.01" /></td>
+                  <td class="center"><input type="checkbox" class="ly-liq" /></td>
+                  <td><button type="button" class="secondary ly-del">削除</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="actions actions-inline">
+            <button type="button" id="addLayer">層を追加</button>
+            <button type="button" class="secondary" id="removeLayer">末尾の層を削除</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>柱状図</h2>
+          <canvas id="soilLog" width="280" height="420"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel no-print" id="tab-spec" hidden>
+      <div class="panel">
+        <h2>杭種・施工</h2>
+        <div class="field-grid cols-3">
+          <label>杭種
+            <select id="pileType">
+              <option value="cast_in_place_rc" selected>場所打ちRC</option>
+              <option value="steel_pipe">鋼管杭</option>
+              <option value="phc">PHC</option>
+              <option value="sc">SC</option>
+              <option value="steel_soil_cement">鋼管ソイルセメント</option>
+              <option value="rotary_steel">回転杭</option>
+            </select>
+          </label>
+          <label>施工法
+            <select id="method">
+              <option value="cast_in_place" selected>場所打ち</option>
+            </select>
+          </label>
+          <label>支持形式
+            <select id="bearingType">
+              <option value="end_bearing" selected>支持杭</option>
+              <option value="friction">摩擦杭</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>寸法</h2>
+        <div class="field-grid cols-3">
+          <label>杭径 D [m]
+            <input type="number" id="diameter" value="1.2" step="0.05" min="0" />
+          </label>
+          <label>杭長 L [m]
+            <input type="number" id="length" value="18" step="0.1" min="0" />
+          </label>
+          <label>肉厚 [mm]
+            <input type="number" id="wallThickness" step="0.5" min="0" />
+          </label>
+          <label>腐食代 [mm]
+            <input type="number" id="corrosion" value="1" step="0.5" min="0" />
+          </label>
+          <label id="wrapRotary" hidden>羽根比 Dw/Dp
+            <select id="rotaryBladeRatio">
+              <option value="1.5" selected>1.5</option>
+              <option value="2.0">2.0</option>
+            </select>
+          </label>
+          <label id="wrapInner" hidden>中掘り先端処理
+            <select id="innerExcavationTip">
+              <option value="final_blow" selected>最終打撃</option>
+              <option value="cement_milk">セメントミルク</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>材料・配筋・杭頭</h2>
+        <div class="field-grid cols-3">
+          <label>E [kN/m²]
+            <input type="number" id="E" value="25000000" step="100000" min="0" />
+          </label>
+          <label>fck [N/mm²]
+            <input type="number" id="fck" value="24" step="1" min="0" />
+          </label>
+          <label>鉄筋種別
+            <select id="rebarGrade">
+              <option value="SD295">SD295</option>
+              <option value="SD345" selected>SD345</option>
+              <option value="SD390">SD390</option>
+              <option value="SD490">SD490</option>
+            </select>
+          </label>
+          <label>鉄筋径 [mm]
+            <input type="number" id="rebarDia" value="29" step="1" min="0" />
+          </label>
+          <label>鉄筋本数
+            <input type="number" id="rebarCount" value="16" step="1" min="0" />
+          </label>
+          <label>かぶり [mm]
+            <input type="number" id="cover" value="100" step="5" min="0" />
+          </label>
+          <label>帯鉄筋径 [mm]
+            <input type="number" id="stirrupDia" value="16" step="1" min="0" />
+          </label>
+          <label>帯鉄筋間隔 [mm]
+            <input type="number" id="stirrupPitch" value="150" step="5" min="0" />
+          </label>
+          <label>杭頭結合
+            <select id="headJoint">
+              <option value="rigid" selected>剛結</option>
+              <option value="hinge">ヒンジ</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel no-print" id="tab-arrange" hidden>
+      <div class="split">
+        <div>
+          <div class="panel">
+            <h2>フーチング</h2>
+            <div class="field-grid">
+              <label>Lx [m]
+                <input type="number" id="Lx" value="8" step="0.1" min="0" />
+              </label>
+              <label>Ly [m]
+                <input type="number" id="Ly" value="8" step="0.1" min="0" />
+              </label>
+              <label>厚さ [m]
+                <input type="number" id="footingThk" value="2" step="0.1" min="0" />
+              </label>
+              <label>底面深度 GL- [m]
+                <input type="number" id="depthGL" value="2" step="0.1" />
+              </label>
+              <label>根入れ [m]
+                <input type="number" id="embedment" value="2" step="0.1" min="0" />
+              </label>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>杭配置</h2>
+            <div class="field-grid">
+              <label>行
+                <input type="number" id="rows" value="3" step="1" min="1" />
+              </label>
+              <label>列
+                <input type="number" id="cols" value="3" step="1" min="1" />
+              </label>
+              <label>間隔 X [m]
+                <input type="number" id="spacingX" value="3" step="0.1" min="0" />
+              </label>
+              <label>間隔 Y [m]
+                <input type="number" id="spacingY" value="3" step="0.1" min="0" />
+              </label>
+              <label>傾斜 [°]
+                <input type="number" id="inclination" value="0" step="0.5" />
+              </label>
+              <label class="full">中抜き ID（カンマ区切り、例 r1c1）
+                <input type="text" id="omittedIds" placeholder="r1c1" />
+              </label>
+            </div>
+            <p class="field-hint">杭 ID は 0 始まり（3×3 の中央は r1c1）。中抜きした格子点は計算から除外します。</p>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>配置図</h2>
+          <canvas id="arrCanvas" width="420" height="360"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel no-print" id="tab-loads" hidden>
+      <div class="panel">
+        <h2>荷重ケース</h2>
+        <div class="table-wrap">
+          <table class="edit-table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>種別</th>
+                <th>V [kN]</th>
+                <th>Hx [kN]</th>
+                <th>Hy [kN]</th>
+                <th>Mx [kNm]</th>
+                <th>My [kNm]</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="loadBody">
+              <tr>
+                <td><input type="text" class="lc-name" value="常時" /></td>
+                <td>
+                  <select class="lc-type">
+                    <option value="permanent" selected>常時</option>
+                    <option value="wind">風時</option>
+                    <option value="temperature">温度時</option>
+                    <option value="seismic_l1">地震時 L1</option>
+                    <option value="seismic_l2_t1">地震時 L2 Type I</option>
+                    <option value="seismic_l2_t2">地震時 L2 Type II</option>
+                  </select>
+                </td>
+                <td><input type="number" class="lc-V" value="12000" step="10" /></td>
+                <td><input type="number" class="lc-Hx" value="800" step="10" /></td>
+                <td><input type="number" class="lc-Hy" value="0" step="10" /></td>
+                <td><input type="number" class="lc-Mx" value="0" step="10" /></td>
+                <td><input type="number" class="lc-My" value="2400" step="10" /></td>
+                <td><button type="button" class="secondary lc-del">削除</button></td>
+              </tr>
+              <tr>
+                <td><input type="text" class="lc-name" value="L1" /></td>
+                <td>
+                  <select class="lc-type">
+                    <option value="permanent">常時</option>
+                    <option value="wind">風時</option>
+                    <option value="temperature">温度時</option>
+                    <option value="seismic_l1" selected>地震時 L1</option>
+                    <option value="seismic_l2_t1">地震時 L2 Type I</option>
+                    <option value="seismic_l2_t2">地震時 L2 Type II</option>
+                  </select>
+                </td>
+                <td><input type="number" class="lc-V" value="12000" step="10" /></td>
+                <td><input type="number" class="lc-Hx" value="1600" step="10" /></td>
+                <td><input type="number" class="lc-Hy" value="0" step="10" /></td>
+                <td><input type="number" class="lc-Mx" value="0" step="10" /></td>
+                <td><input type="number" class="lc-My" value="4800" step="10" /></td>
+                <td><button type="button" class="secondary lc-del">削除</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="actions actions-inline">
+          <button type="button" id="addCase">ケースを追加</button>
+          <button type="button" class="secondary" id="removeCase">末尾のケースを削除</button>
+        </div>
+        <p class="field-hint">V, Hx, Hy, Mx, My はフーチング底面。符号は圧縮・図示方向を正とします。</p>
+      </div>
+    </section>
+
+    <section class="tab-panel no-print" id="tab-stability" hidden>
+      <div id="stabilityOut"></div>
+    </section>
+
+    <section class="tab-panel no-print" id="tab-section" hidden>
+      <div id="sectionOut"></div>
+    </section>
+
+    <section class="tab-panel no-print" id="tab-compare" hidden>
+      <div id="compareOut"></div>
+    </section>
+
+    <section class="tab-panel" id="tab-report" hidden>
+      <div id="reportRoot"></div>
+    </section>
+
+    <script src="js/namespace.js"></script>
+    <script src="js/format.js"></script>
+    <script src="js/tables/materials.js"></script>
+    <script src="js/tables/safetyFactors.js"></script>
+    <script src="js/tables/qd.js"></script>
+    <script src="js/tables/skinFriction.js"></script>
+    <script src="js/tables/kvCoeff.js"></script>
+    <script src="js/tables/khAlpha.js"></script>
+    <script src="js/tables/liquefaction.js"></script>
+    <script src="js/tables/allowableStress.js"></script>
+    <script src="js/tables/spacing.js"></script>
+    <script src="js/calc/project.js"></script>
+    <script src="js/calc/soil.js"></script>
+    <script src="js/calc/liquefaction.js"></script>
+    <script src="js/calc/bearing.js"></script>
+    <script src="js/calc/springs.js"></script>
+    <script src="js/calc/arrangement.js"></script>
+    <script src="js/calc/displacement.js"></script>
+    <script src="js/calc/chang.js"></script>
+    <script src="js/calc/section.js"></script>
+    <script src="js/calc/pileHead.js"></script>
+    <script src="js/calc/spacing.js"></script>
+    <script src="js/calc/compare.js"></script>
+    <script src="js/calc/design.js"></script>
+    <script src="js/draw/soilLog.js"></script>
+    <script src="js/draw/arrangement.js"></script>
+    <script src="js/draw/diagrams.js"></script>
+    <script src="js/presets.js"></script>
+    <script src="js/report.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
