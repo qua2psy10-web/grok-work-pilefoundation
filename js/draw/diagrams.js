@@ -52,6 +52,15 @@ window.PileFoundation.draw.diagrams = (function () {
     const H = ready.h;
     opts = opts || {};
     const points = opts.points || [];
+    const qty = opts.quantity === "S" || opts.quantity === "y" ? opts.quantity : "M";
+    const axisLabel =
+      qty === "S" ? "せん断力 [kN]" : qty === "y" ? "変位 [mm]" : "曲げモーメント [kN·m]";
+
+    function valueOf(p) {
+      if (qty === "S") return Number(p.S);
+      if (qty === "y") return Number(p.y) * 1000;
+      return Number(p.M);
+    }
 
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, W, H);
@@ -70,7 +79,7 @@ window.PileFoundation.draw.diagrams = (function () {
     let mMax = 0;
     points.forEach(function (p) {
       const z = Number(p.z);
-      const m = Number(p.M);
+      const m = valueOf(p);
       if (Number.isFinite(z) && z > zMax) zMax = z;
       if (Number.isFinite(m)) {
         if (m < mMin) mMin = m;
@@ -141,8 +150,9 @@ window.PileFoundation.draw.diagrams = (function () {
     ctx.lineWidth = 1.8;
     let started = false;
     points.forEach(function (p) {
-      if (!Number.isFinite(Number(p.z)) || !Number.isFinite(Number(p.M))) return;
-      const x = xOf(p.M);
+      const val = valueOf(p);
+      if (!Number.isFinite(Number(p.z)) || !Number.isFinite(val)) return;
+      const x = xOf(val);
       const y = yOf(p.z);
       if (!started) {
         ctx.moveTo(x, y);
@@ -169,7 +179,7 @@ window.PileFoundation.draw.diagrams = (function () {
     ctx.font = FONT;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText("曲げモーメント [kN·m]", padL + plotW / 2, H - 8);
+    ctx.fillText(axisLabel, padL + plotW / 2, H - 8);
 
     ctx.save();
     ctx.translate(14, padT + plotH / 2);

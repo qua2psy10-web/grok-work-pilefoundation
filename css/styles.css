@@ -98,6 +98,10 @@ body {
   grid-template-columns: 1fr 1fr 1fr;
 }
 
+.field-grid.cols-4 {
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+
 .field-grid .full {
   grid-column: 1 / -1;
 }
@@ -284,6 +288,18 @@ button:hover {
   font-size: 0.82rem;
 }
 
+.data-table tr.pick-row {
+  cursor: pointer;
+}
+
+.data-table tr.pick-row:hover td {
+  background: var(--accent-soft);
+}
+
+.data-table tr.pick-row.is-selected td {
+  background: #d9e7f4;
+}
+
 .badge {
   display: inline-block;
   font-size: 0.75rem;
@@ -336,7 +352,8 @@ button:hover {
     grid-template-columns: 1fr;
   }
 
-  .field-grid.cols-3 {
+  .field-grid.cols-3,
+  .field-grid.cols-4 {
     grid-template-columns: 1fr 1fr;
   }
 }

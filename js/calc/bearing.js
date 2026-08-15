@@ -111,8 +111,8 @@ window.PileFoundation.calc.bearing = (function () {
       gammaW: tables.materials.GAMMA_W,
     });
 
-    const nPush = tables.safetyFactors.pushN(loadType);
-    const nPull = tables.safetyFactors.pullN(loadType);
+    const nPush = tables.safetyFactors.pushN(loadType, tableOverrides.safetyFactors);
+    const nPull = tables.safetyFactors.pullN(loadType, tableOverrides.safetyFactors);
 
     let ra = null;
     let raApplicable = false;

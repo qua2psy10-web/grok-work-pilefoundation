@@ -570,6 +570,38 @@ let verThrow = false;
 try { PF.presets.parse(JSON.stringify({ version: 99 })); } catch (e) { verThrow = /version/.test(e.message); }
 assert("preset unknown version throws", verThrow);
 
+assert("override push n default", PF.tables.safetyFactors.pushN("permanent") === 3);
+assert("override push n=4", PF.tables.safetyFactors.pushN("permanent", { pushLong: 4 }) === 4);
+assert("override pull L1", PF.tables.safetyFactors.pullN("seismic_l1", { pullShort: 2 }) === 2);
+
+const overIn = JSON.parse(JSON.stringify(valid));
+overIn.tableOverrides = { safetyFactors: { pushLong: 4 } };
+const overOut = PF.calc.design.run(overIn);
+const overPerm = overOut.cases.find(function (c) { return c.loadCase.type === "permanent"; }) || overOut.cases[0];
+assert(
+  "override n=4 Ra",
+  approx(overPerm.bearing.ra, overPerm.bearing.ru / 4 - overPerm.bearing.wp, 0.01),
+  String(overPerm.bearing.ra)
+);
+
+const qdOver = PF.tables.qd.lookup({
+  method: "cast_in_place",
+  soilType: "sand",
+  nValue: 30,
+  overrides: { cip: { sand: { mul: 50, cap: 3000 } } },
+});
+assert("override CIP qd 50N", qdOver.qd === 1500);
+
+const fiOver = PF.tables.skinFriction.fi({
+  method: "cast_in_place",
+  soilType: "sand",
+  nValue: 20,
+  overrides: { cip: { sandMul: 4, sandCap: 200 } },
+});
+assert("override CIP fi 4N", fiOver.fi === 80);
+
+assert("khAlpha override seismic", PF.tables.khAlpha.alpha("n_value", "seismic_l1", { n_value: { seismic: 3 } }) === 3);
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);

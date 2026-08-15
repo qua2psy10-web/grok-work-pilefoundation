@@ -50,6 +50,7 @@
     <nav class="tabs no-print" role="tablist">
       <button type="button" data-tab="soil" class="active">地盤</button>
       <button type="button" data-tab="spec">杭仕様</button>
+      <button type="button" data-tab="tables">参考表</button>
       <button type="button" data-tab="arrange">配置</button>
       <button type="button" data-tab="loads">荷重</button>
       <button type="button" data-tab="stability">安定・支持力</button>
@@ -361,6 +362,164 @@
       </div>
     </section>
 
+    <section class="tab-panel no-print" id="tab-tables" hidden>
+      <div class="panel">
+        <h2>H24 参考表（上書き可）</h2>
+        <p class="field-hint">初期値は平成24年道路橋示方書の参考値です。空欄にはせず、数値を直接直してください。「H24 初期値に戻す」で表の既定に戻ります。</p>
+        <div class="actions actions-inline">
+          <button type="button" class="secondary" id="btnResetTables">H24 初期値に戻す</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>安全率 n</h3>
+        <div class="field-grid cols-4">
+          <label>押込み・常時
+            <input type="number" id="ovPushLong" min="0.1" step="0.1" />
+          </label>
+          <label>押込み・短期（風・L1）
+            <input type="number" id="ovPushShort" min="0.1" step="0.1" />
+          </label>
+          <label>引抜き・常時
+            <input type="number" id="ovPullLong" min="0.1" step="0.1" />
+          </label>
+          <label>引抜き・短期
+            <input type="number" id="ovPullShort" min="0.1" step="0.1" />
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>先端 qd [kN/m²]</h3>
+        <div class="field-grid cols-3">
+          <label>場所打ち・砂 係数×N
+            <input type="number" id="ovCipSandMul" step="1" />
+          </label>
+          <label>場所打ち・砂 上限
+            <input type="number" id="ovCipSandCap" step="100" />
+          </label>
+          <label>場所打ち・粘性土 係数×N
+            <input type="number" id="ovCipClayMul" step="1" />
+          </label>
+          <label>場所打ち・粘性土 上限
+            <input type="number" id="ovCipClayCap" step="100" />
+          </label>
+          <label>場所打ち・礫 3000+係数×N の定数
+            <input type="number" id="ovCipGravelAdd" step="100" />
+          </label>
+          <label>場所打ち・礫 係数
+            <input type="number" id="ovCipGravelMul" step="1" />
+          </label>
+          <label>場所打ち・礫 上限
+            <input type="number" id="ovCipGravelCap" step="100" />
+          </label>
+          <label>打込み 係数×N
+            <input type="number" id="ovDrivenMul" step="1" />
+          </label>
+          <label>打込み N 上限
+            <input type="number" id="ovDrivenNCap" step="1" />
+          </label>
+          <label>打込み qd 上限
+            <input type="number" id="ovDrivenQdCap" step="100" />
+          </label>
+          <label>中掘りミルク・砂 係数
+            <input type="number" id="ovMilkSandMul" step="1" />
+          </label>
+          <label>中掘りミルク・砂 上限
+            <input type="number" id="ovMilkSandCap" step="100" />
+          </label>
+          <label>中掘りミルク・礫 係数
+            <input type="number" id="ovMilkGravelMul" step="1" />
+          </label>
+          <label>中掘りミルク・礫 上限
+            <input type="number" id="ovMilkGravelCap" step="100" />
+          </label>
+          <label>回転 1.5・砂 係数
+            <input type="number" id="ovRot15SandMul" step="1" />
+          </label>
+          <label>回転 1.5・砂 上限
+            <input type="number" id="ovRot15SandCap" step="100" />
+          </label>
+          <label>回転 2.0・砂 係数
+            <input type="number" id="ovRot20SandMul" step="1" />
+          </label>
+          <label>回転 2.0・砂 上限
+            <input type="number" id="ovRot20SandCap" step="100" />
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>周面摩擦 fi [kN/m²]</h3>
+        <div class="field-grid cols-3">
+          <label>場所打ち・砂 係数×N
+            <input type="number" id="ovFiCipSandMul" step="0.5" />
+          </label>
+          <label>場所打ち・砂 上限
+            <input type="number" id="ovFiCipSandCap" step="10" />
+          </label>
+          <label>場所打ち・粘性土 係数×N
+            <input type="number" id="ovFiCipClayMul" step="0.5" />
+          </label>
+          <label>場所打ち・粘性土 上限
+            <input type="number" id="ovFiCipClayCap" step="10" />
+          </label>
+          <label>打込み・砂礫 係数×N
+            <input type="number" id="ovFiDrivenSandMul" step="0.5" />
+          </label>
+          <label>打込み・砂礫 上限
+            <input type="number" id="ovFiDrivenSandCap" step="10" />
+          </label>
+          <label>中掘り・砂礫 係数×N
+            <input type="number" id="ovFiInnerSandMul" step="0.5" />
+          </label>
+          <label>中掘り・砂礫 上限
+            <input type="number" id="ovFiInnerSandCap" step="10" />
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>水平ばね α（N 値 → E0）</h3>
+        <div class="field-grid cols-3">
+          <label>α 常時
+            <input type="number" id="ovKhPerm" step="0.1" />
+          </label>
+          <label>α 地震時
+            <input type="number" id="ovKhSeis" step="0.1" />
+          </label>
+          <label>E0 = 係数 × N
+            <input type="number" id="ovE0FromN" step="100" />
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>比較タブの概算単価 [円/m]</h3>
+        <div class="field-grid cols-3">
+          <label>場所打ちRC
+            <input type="number" id="ovCostCip" step="1000" />
+          </label>
+          <label>鋼管杭
+            <input type="number" id="ovCostSteel" step="1000" />
+          </label>
+          <label>PHC
+            <input type="number" id="ovCostPhc" step="1000" />
+          </label>
+          <label>SC
+            <input type="number" id="ovCostSc" step="1000" />
+          </label>
+          <label>鋼管ソイルセメント
+            <input type="number" id="ovCostScm" step="1000" />
+          </label>
+          <label>回転杭
+            <input type="number" id="ovCostRot" step="1000" />
+          </label>
+        </div>
+        <p class="field-hint">正式積算ではありません。比較タブの概算列だけに使います。</p>
+      </div>
+    </section>
+
     <section class="tab-panel no-print" id="tab-loads" hidden>
       <div class="panel">
         <h2>荷重ケース</h2>
@@ -433,11 +592,30 @@
     </section>
 
     <section class="tab-panel no-print" id="tab-section" hidden>
+      <div class="panel">
+        <h2>表示するケース・杭</h2>
+        <div class="field-grid cols-3">
+          <label>荷重ケース
+            <select id="viewCase"></select>
+          </label>
+          <label>杭
+            <select id="viewPile"></select>
+          </label>
+          <label>図の量
+            <select id="viewQty">
+              <option value="M" selected>曲げモーメント M</option>
+              <option value="S">せん断力 S</option>
+              <option value="y">変位 y</option>
+            </select>
+          </label>
+        </div>
+        <p class="field-hint">安定タブまたは断面表の行をクリックしても選べます。図だけ切り替わり、再計算はしません。</p>
+      </div>
       <div id="sectionOut"></div>
       <div class="panel">
-        <h2>曲げモーメント図</h2>
+        <h2>深度方向図</h2>
         <canvas id="mDiagram" width="640" height="360"></canvas>
-        <p class="field-hint">先頭ケース・先頭杭の Chang 法 M(z)。深度は下向き。</p>
+        <p class="field-hint" id="diagramHint">選んだケース・杭の Chang 法。深度は下向き。</p>
       </div>
     </section>
 

@@ -125,6 +125,7 @@ window.PileFoundation.calc.design = (function () {
         nValue: nHead,
         loadType: lc.type,
         headJoint: spec.headJoint,
+        khAlphaOverrides: tableOverrides.khAlpha,
       });
 
       const dispX = PF.calc.displacement.solveCase({

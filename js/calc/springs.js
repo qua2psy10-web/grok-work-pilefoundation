@@ -38,8 +38,9 @@ window.PileFoundation.calc.springs = (function () {
     const e0Method = opts.e0Method || "n_value";
     const headJoint = opts.headJoint || "rigid";
     const khAlpha = window.PileFoundation.tables.khAlpha;
-    const method = khAlpha.methods[e0Method] || khAlpha.methods.n_value;
-    const alpha = khAlpha.alpha(e0Method, opts.loadType);
+    const ov = opts.khAlphaOverrides;
+    const method = khAlpha.methodRow ? khAlpha.methodRow(e0Method, ov) : (khAlpha.methods[e0Method] || khAlpha.methods.n_value);
+    const alpha = khAlpha.alpha(e0Method, opts.loadType, ov);
 
     let E0;
     if (opts.E0 != null && Number.isFinite(Number(opts.E0))) {

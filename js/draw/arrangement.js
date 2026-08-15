@@ -205,10 +205,13 @@ window.PileFoundation.draw.arrangement = (function () {
     ctx.fillText("y", ox + 4, pad * 0.45);
     ctx.restore();
 
+    const selectedId = opts.selectedId;
+
     function drawPile(p, dashed) {
       if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
       const cx = sx(p.x);
       const cy = sy(p.y);
+      const selected = selectedId && p.id === selectedId;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       if (dashed) {
@@ -219,10 +222,10 @@ window.PileFoundation.draw.arrangement = (function () {
         ctx.stroke();
         ctx.restore();
       } else {
-        ctx.fillStyle = "#1f4e79";
+        ctx.fillStyle = selected ? "#c45c26" : "#1f4e79";
         ctx.fill();
-        ctx.strokeStyle = "#163a5f";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = selected ? "#8a3d12" : "#163a5f";
+        ctx.lineWidth = selected ? 2.2 : 1;
         ctx.stroke();
       }
       if (p.id) {

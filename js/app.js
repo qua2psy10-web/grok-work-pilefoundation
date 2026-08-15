@@ -46,6 +46,9 @@
     steel_soil_cement: true,
   };
 
+  let viewCaseId = "";
+  let viewPileId = "";
+
   function escapeHtml(s) {
     return String(s)
       .replace(/&/g, "&amp;")
@@ -300,8 +303,193 @@
         omittedIds: readOmittedIds(),
       },
       loadCases: readLoadCases(),
-      tableOverrides: {},
+      tableOverrides: readTableOverrides(),
     };
+  }
+
+  function tableDefaults() {
+    const qd = PF.tables.qd.DEFAULTS;
+    const fi = PF.tables.skinFriction.DEFAULTS;
+    const sf = PF.tables.safetyFactors.DEFAULTS;
+    const kh = PF.tables.khAlpha.methods.n_value;
+    const cost = PF.tables.materials.unitCostYenPerM;
+    return {
+      ovPushLong: sf.pushLong,
+      ovPushShort: sf.pushShort,
+      ovPullLong: sf.pullLong,
+      ovPullShort: sf.pullShort,
+      ovCipSandMul: qd.cip.sand.mul,
+      ovCipSandCap: qd.cip.sand.cap,
+      ovCipClayMul: qd.cip.clay.mul,
+      ovCipClayCap: qd.cip.clay.cap,
+      ovCipGravelAdd: qd.cip.gravel.add,
+      ovCipGravelMul: qd.cip.gravel.mul,
+      ovCipGravelCap: qd.cip.gravel.cap,
+      ovDrivenMul: qd.driven.mul,
+      ovDrivenNCap: qd.driven.nCap,
+      ovDrivenQdCap: qd.driven.qdCap,
+      ovMilkSandMul: qd.milk.sand.mul,
+      ovMilkSandCap: qd.milk.sand.cap,
+      ovMilkGravelMul: qd.milk.gravel.mul,
+      ovMilkGravelCap: qd.milk.gravel.cap,
+      ovRot15SandMul: qd.rotary["1.5"].sand.mul,
+      ovRot15SandCap: qd.rotary["1.5"].sand.cap,
+      ovRot20SandMul: qd.rotary["2"].sand.mul,
+      ovRot20SandCap: qd.rotary["2"].sand.cap,
+      ovFiCipSandMul: fi.cip.sandMul,
+      ovFiCipSandCap: fi.cip.sandCap,
+      ovFiCipClayMul: fi.cip.clayMul,
+      ovFiCipClayCap: fi.cip.clayCap,
+      ovFiDrivenSandMul: fi.driven.sandMul,
+      ovFiDrivenSandCap: fi.driven.sandCap,
+      ovFiInnerSandMul: fi.inner.sandMul,
+      ovFiInnerSandCap: fi.inner.sandCap,
+      ovKhPerm: kh.permanent,
+      ovKhSeis: kh.seismic,
+      ovE0FromN: kh.e0FromN,
+      ovCostCip: cost.cast_in_place_rc,
+      ovCostSteel: cost.steel_pipe,
+      ovCostPhc: cost.phc,
+      ovCostSc: cost.sc,
+      ovCostScm: cost.steel_soil_cement,
+      ovCostRot: cost.rotary_steel,
+    };
+  }
+
+  function fillTableDefaults() {
+    const d = tableDefaults();
+    Object.keys(d).forEach(function (id) {
+      setVal(id, d[id]);
+    });
+  }
+
+  function readTableOverrides() {
+    function n(id) {
+      return numId(id);
+    }
+    return {
+      safetyFactors: {
+        pushLong: n("ovPushLong"),
+        pushShort: n("ovPushShort"),
+        pullLong: n("ovPullLong"),
+        pullShort: n("ovPullShort"),
+      },
+      qd: {
+        cip: {
+          sand: { mul: n("ovCipSandMul"), cap: n("ovCipSandCap") },
+          clay: { mul: n("ovCipClayMul"), cap: n("ovCipClayCap") },
+          gravel: { add: n("ovCipGravelAdd"), mul: n("ovCipGravelMul"), cap: n("ovCipGravelCap") },
+        },
+        driven: { mul: n("ovDrivenMul"), nCap: n("ovDrivenNCap"), qdCap: n("ovDrivenQdCap") },
+        milk: {
+          sand: { mul: n("ovMilkSandMul"), cap: n("ovMilkSandCap") },
+          gravel: { mul: n("ovMilkGravelMul"), cap: n("ovMilkGravelCap") },
+        },
+        rotary: {
+          "1.5": { sand: { mul: n("ovRot15SandMul"), cap: n("ovRot15SandCap") } },
+          "2": { sand: { mul: n("ovRot20SandMul"), cap: n("ovRot20SandCap") } },
+        },
+      },
+      skinFriction: {
+        cip: {
+          sandMul: n("ovFiCipSandMul"),
+          sandCap: n("ovFiCipSandCap"),
+          clayMul: n("ovFiCipClayMul"),
+          clayCap: n("ovFiCipClayCap"),
+        },
+        driven: { sandMul: n("ovFiDrivenSandMul"), sandCap: n("ovFiDrivenSandCap") },
+        inner: { sandMul: n("ovFiInnerSandMul"), sandCap: n("ovFiInnerSandCap") },
+      },
+      khAlpha: {
+        n_value: {
+          permanent: n("ovKhPerm"),
+          seismic: n("ovKhSeis"),
+          e0FromN: n("ovE0FromN"),
+        },
+      },
+      unitCostYenPerM: {
+        cast_in_place_rc: n("ovCostCip"),
+        steel_pipe: n("ovCostSteel"),
+        phc: n("ovCostPhc"),
+        sc: n("ovCostSc"),
+        steel_soil_cement: n("ovCostScm"),
+        rotary_steel: n("ovCostRot"),
+      },
+    };
+  }
+
+  function writeTableOverrides(ov) {
+    fillTableDefaults();
+    if (!ov || typeof ov !== "object") return;
+    const sf = ov.safetyFactors || {};
+    if (sf.pushLong != null) setVal("ovPushLong", sf.pushLong);
+    if (sf.pushShort != null) setVal("ovPushShort", sf.pushShort);
+    if (sf.pullLong != null) setVal("ovPullLong", sf.pullLong);
+    if (sf.pullShort != null) setVal("ovPullShort", sf.pullShort);
+    const qd = ov.qd || {};
+    const cip = qd.cip || {};
+    if (cip.sand) {
+      if (cip.sand.mul != null) setVal("ovCipSandMul", cip.sand.mul);
+      if (cip.sand.cap != null) setVal("ovCipSandCap", cip.sand.cap);
+    }
+    if (cip.clay) {
+      if (cip.clay.mul != null) setVal("ovCipClayMul", cip.clay.mul);
+      if (cip.clay.cap != null) setVal("ovCipClayCap", cip.clay.cap);
+    }
+    if (cip.gravel) {
+      if (cip.gravel.add != null) setVal("ovCipGravelAdd", cip.gravel.add);
+      if (cip.gravel.mul != null) setVal("ovCipGravelMul", cip.gravel.mul);
+      if (cip.gravel.cap != null) setVal("ovCipGravelCap", cip.gravel.cap);
+    }
+    if (qd.driven) {
+      if (qd.driven.mul != null) setVal("ovDrivenMul", qd.driven.mul);
+      if (qd.driven.nCap != null) setVal("ovDrivenNCap", qd.driven.nCap);
+      if (qd.driven.qdCap != null) setVal("ovDrivenQdCap", qd.driven.qdCap);
+    }
+    const milk = qd.milk || {};
+    if (milk.sand) {
+      if (milk.sand.mul != null) setVal("ovMilkSandMul", milk.sand.mul);
+      if (milk.sand.cap != null) setVal("ovMilkSandCap", milk.sand.cap);
+    }
+    if (milk.gravel) {
+      if (milk.gravel.mul != null) setVal("ovMilkGravelMul", milk.gravel.mul);
+      if (milk.gravel.cap != null) setVal("ovMilkGravelCap", milk.gravel.cap);
+    }
+    const rot = qd.rotary || {};
+    if (rot["1.5"] && rot["1.5"].sand) {
+      if (rot["1.5"].sand.mul != null) setVal("ovRot15SandMul", rot["1.5"].sand.mul);
+      if (rot["1.5"].sand.cap != null) setVal("ovRot15SandCap", rot["1.5"].sand.cap);
+    }
+    if (rot["2"] && rot["2"].sand) {
+      if (rot["2"].sand.mul != null) setVal("ovRot20SandMul", rot["2"].sand.mul);
+      if (rot["2"].sand.cap != null) setVal("ovRot20SandCap", rot["2"].sand.cap);
+    }
+    const fi = ov.skinFriction || {};
+    if (fi.cip) {
+      if (fi.cip.sandMul != null) setVal("ovFiCipSandMul", fi.cip.sandMul);
+      if (fi.cip.sandCap != null) setVal("ovFiCipSandCap", fi.cip.sandCap);
+      if (fi.cip.clayMul != null) setVal("ovFiCipClayMul", fi.cip.clayMul);
+      if (fi.cip.clayCap != null) setVal("ovFiCipClayCap", fi.cip.clayCap);
+    }
+    if (fi.driven) {
+      if (fi.driven.sandMul != null) setVal("ovFiDrivenSandMul", fi.driven.sandMul);
+      if (fi.driven.sandCap != null) setVal("ovFiDrivenSandCap", fi.driven.sandCap);
+    }
+    if (fi.inner) {
+      if (fi.inner.sandMul != null) setVal("ovFiInnerSandMul", fi.inner.sandMul);
+      if (fi.inner.sandCap != null) setVal("ovFiInnerSandCap", fi.inner.sandCap);
+    }
+    const kh = (ov.khAlpha && (ov.khAlpha.n_value || ov.khAlpha)) || {};
+    if (kh.permanent != null) setVal("ovKhPerm", kh.permanent);
+    if (kh.seismic != null) setVal("ovKhSeis", kh.seismic);
+    if (kh.e0FromN != null) setVal("ovE0FromN", kh.e0FromN);
+    const cost = ov.unitCostYenPerM || {};
+    if (cost.cast_in_place_rc != null) setVal("ovCostCip", cost.cast_in_place_rc);
+    if (cost.steel_pipe != null) setVal("ovCostSteel", cost.steel_pipe);
+    if (cost.phc != null) setVal("ovCostPhc", cost.phc);
+    if (cost.sc != null) setVal("ovCostSc", cost.sc);
+    if (cost.steel_soil_cement != null) setVal("ovCostScm", cost.steel_soil_cement);
+    if (cost.rotary_steel != null) setVal("ovCostRot", cost.rotary_steel);
   }
 
   function setVal(id, value) {
@@ -386,6 +574,8 @@
       addLoadRow(lc);
     });
     if (!loadBody.querySelector("tr")) addLoadRow();
+
+    writeTableOverrides(p.tableOverrides);
   }
 
   function fillPresetSelects() {
@@ -509,7 +699,16 @@
       parts.push("</tr></thead><tbody>");
       c.piles.forEach(function (p) {
         const dv = p.governing === "y" ? p.yDir.dv : p.xDir.dv;
-        parts.push("<tr>");
+        const sel = viewCaseId === lc.id && viewPileId === p.id ? " is-selected" : "";
+        parts.push(
+          '<tr class="pick-row' +
+            sel +
+            '" data-case="' +
+            escapeHtml(lc.id) +
+            '" data-pile="' +
+            escapeHtml(p.id) +
+            '">'
+        );
         parts.push("<td>" + escapeHtml(p.id) + "</td>");
         parts.push("<td>" + escapeHtml(p.governing) + "</td>");
         parts.push('<td class="num">' + F.num(p.P, 1) + "</td>");
@@ -547,7 +746,16 @@
       c.piles.forEach(function (p) {
         const s = p.section || {};
         const h = p.pileHead || {};
-        parts.push("<tr>");
+        const sel = viewCaseId === lc.id && viewPileId === p.id ? " is-selected" : "";
+        parts.push(
+          '<tr class="pick-row' +
+            sel +
+            '" data-case="' +
+            escapeHtml(lc.id) +
+            '" data-pile="' +
+            escapeHtml(p.id) +
+            '">'
+        );
         parts.push("<td>" + escapeHtml(p.id) + "</td>");
         parts.push('<td class="num">' + F.num(s.sigma_c, 2) + "</td>");
         parts.push('<td class="num">' + F.num(s.sigma_ca, 2) + "</td>");
@@ -679,16 +887,84 @@
         cols: arr.cols,
         spacingX_m: arr.spacingX_m,
         spacingY_m: arr.spacingY_m,
+        selectedId: viewPileId,
       });
     }
 
-    const c0 = result.cases && result.cases[0];
-    const p0 = c0 && c0.piles && c0.piles[0];
-    const pts = p0 && p0.chang && p0.chang.points;
-    if (pts && PF.draw.diagrams && typeof PF.draw.diagrams.render === "function") {
+    const cSel = selectedCase(result);
+    const pSel = selectedPile(cSel);
+    const pts = pSel && pSel.chang && pSel.chang.points;
+    const qty = $("viewQty") ? $("viewQty").value : "M";
+    if (PF.draw.diagrams && typeof PF.draw.diagrams.render === "function") {
       const el = $("mDiagram");
-      if (el) PF.draw.diagrams.render(el, { points: pts });
+      if (el) PF.draw.diagrams.render(el, { points: pts || [], quantity: qty });
     }
+    const hint = $("diagramHint");
+    if (hint) {
+      const caseName = cSel && cSel.loadCase ? cSel.loadCase.name || cSel.loadCase.id : "—";
+      const pileName = pSel ? pSel.id : "—";
+      const qtyLabel = qty === "S" ? "せん断力 S" : qty === "y" ? "変位 y" : "曲げモーメント M";
+      hint.textContent = caseName + " / " + pileName + " の Chang 法（" + qtyLabel + "）。深度は下向き。";
+    }
+  }
+
+  function selectedCase(result) {
+    const cases = (result && result.cases) || [];
+    for (let i = 0; i < cases.length; i++) {
+      if (cases[i].loadCase.id === viewCaseId) return cases[i];
+    }
+    return cases[0] || null;
+  }
+
+  function selectedPile(c) {
+    const piles = (c && c.piles) || [];
+    for (let i = 0; i < piles.length; i++) {
+      if (piles[i].id === viewPileId) return piles[i];
+    }
+    return piles[0] || null;
+  }
+
+  function syncViewFromResult(result) {
+    const cases = (result && result.cases) || [];
+    if (!cases.some(function (c) { return c.loadCase.id === viewCaseId; })) {
+      viewCaseId = cases[0] ? cases[0].loadCase.id : "";
+    }
+    const c = selectedCase(result);
+    const piles = (c && c.piles) || [];
+    if (!piles.some(function (p) { return p.id === viewPileId; })) {
+      viewPileId = piles[0] ? piles[0].id : "";
+    }
+    const caseSel = $("viewCase");
+    const pileSel = $("viewPile");
+    if (caseSel) {
+      caseSel.innerHTML = cases
+        .map(function (cs) {
+          const lc = cs.loadCase;
+          return '<option value="' + escapeHtml(lc.id) + '">' + escapeHtml(lc.name || lc.id) + "</option>";
+        })
+        .join("");
+      caseSel.value = viewCaseId;
+    }
+    if (pileSel) {
+      pileSel.innerHTML = piles
+        .map(function (p) {
+          return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.id) + "</option>";
+        })
+        .join("");
+      pileSel.value = viewPileId;
+    }
+  }
+
+  function applyViewSelection() {
+    if (!last) return;
+    if ($("viewCase")) viewCaseId = $("viewCase").value;
+    if ($("viewPile")) viewPileId = $("viewPile").value;
+    syncViewFromResult(last);
+    renderDrawings(last);
+    document.querySelectorAll(".pick-row").forEach(function (tr) {
+      const on = tr.getAttribute("data-case") === viewCaseId && tr.getAttribute("data-pile") === viewPileId;
+      tr.classList.toggle("is-selected", on);
+    });
   }
 
   function recalc() {
@@ -697,6 +973,7 @@
       last = PF.calc.design.run(readProject());
       err.hidden = true;
       err.textContent = "";
+      syncViewFromResult(last);
       renderStability(last);
       renderSection(last);
       renderCompare(last);
@@ -716,6 +993,9 @@
     presetSaved: true,
     saveCaseName: true,
     importFile: true,
+    viewCase: true,
+    viewPile: true,
+    viewQty: true,
   };
 
   function onFieldEvent(e) {
@@ -736,6 +1016,7 @@
   function init() {
     fillMethodOptions();
     updateSpecVisibility();
+    fillTableDefaults();
     fillPresetSelects();
 
     document.querySelectorAll(".tabs button").forEach(function (btn) {
@@ -839,6 +1120,26 @@
       if ($("layerBody").querySelectorAll("tr").length <= 1) return;
       btn.closest("tr").remove();
       recalc();
+    });
+
+    $("btnResetTables").addEventListener("click", function () {
+      fillTableDefaults();
+      recalc();
+    });
+
+    ["viewCase", "viewPile", "viewQty"].forEach(function (id) {
+      $(id).addEventListener("change", function () {
+        applyViewSelection();
+      });
+    });
+
+    document.addEventListener("click", function (e) {
+      const tr = e.target.closest ? e.target.closest("tr.pick-row") : null;
+      if (!tr || !last) return;
+      viewCaseId = tr.getAttribute("data-case") || viewCaseId;
+      viewPileId = tr.getAttribute("data-pile") || viewPileId;
+      syncViewFromResult(last);
+      applyViewSelection();
     });
 
     $("addCase").addEventListener("click", function () {
