@@ -10,8 +10,10 @@ const files = [
   "js/tables/safetyFactors.js",
   "js/tables/qd.js",
   "js/tables/skinFriction.js",
+  "js/tables/kvCoeff.js",
   "js/calc/project.js",
   "js/calc/soil.js",
+  "js/calc/bearing.js",
 ];
 
 const context = { window: {}, console };
@@ -177,6 +179,58 @@ const wp = S.effectivePileWeight({
   gammaW: 10,
 });
 assert("Wp CIP submerged", approx(wp, (24.5 - 10) * Math.PI * 0.36 * 18, 1e-6));
+
+const B = PF.calc.bearing;
+const builtLayers = PF.calc.soil.buildLayers(valid.ground.layers);
+const cip = B.calculate({
+  spec: valid.pileSpec,
+  footing: valid.footing,
+  layers: builtLayers,
+  loadType: "permanent",
+  deByLayerId: {},
+  gwl_m: 2,
+});
+
+const A = Math.PI * 0.6 * 0.6;
+const U = Math.PI * 1.2;
+const Qp = 3000 * A;
+const Qs = U * (8 * 75 + 8.8 * 150);
+const Ru = Qp + Qs;
+const Wp = (24.5 - 10) * A * 18;
+const Ra = Ru / 3 - Wp;
+const Pta = Qs / 3 + Wp;
+
+assert("CIP qd", approx(cip.qd, 3000, 1e-6));
+assert("CIP Qp", approx(cip.qp, Qp, 0.01));
+assert("CIP Qs", approx(cip.qs, Qs, 0.01));
+assert("CIP Ru", approx(cip.ru, Ru, 0.01));
+assert("CIP Wp", approx(cip.wp, Wp, 0.01));
+assert("CIP Ra permanent", approx(cip.ra, Ra, 0.01));
+assert("CIP Pta permanent", approx(cip.pta, Pta, 0.01));
+assert("CIP Ra applicable", cip.raApplicable === true);
+assert("CIP 1D note present", cip.flags.some(function (f) { return /1D/.test(f); }));
+assert("CIP Kv", approx(cip.kv, 0.91 * A * 2.5e7 / 18, 1));
+
+const cipL2 = B.calculate({
+  spec: valid.pileSpec,
+  footing: valid.footing,
+  layers: builtLayers,
+  loadType: "seismic_l2_t1",
+  deByLayerId: {},
+  gwl_m: 2,
+});
+assert("L2 no Ra", cipL2.raApplicable === false && cipL2.ra === null);
+assert("L2 no Pta", cipL2.ptaApplicable === false && cipL2.pta === null);
+
+const fric = B.calculate({
+  spec: Object.assign({}, valid.pileSpec, { bearingType: "friction" }),
+  footing: valid.footing,
+  layers: builtLayers,
+  loadType: "permanent",
+  deByLayerId: {},
+  gwl_m: 2,
+});
+assert("friction Qp=0", approx(fric.qp, 0, 1e-9));
 
 if (failed) {
   console.error(failed + " failed");
