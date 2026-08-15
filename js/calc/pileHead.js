@@ -29,8 +29,9 @@ window.PileFoundation.calc.pileHead = (function () {
     const H_kN = num(opts.H_kN, 0);
     const M_kNm = num(opts.M_kNm, 0);
 
+    // H24 押抜きせん断は杭軸力 P（水平力 H ではない）
     const punchArea_m2 = Math.PI * (D_m + Df) * Df;
-    const tau_p = punchArea_m2 ? (H_kN / punchArea_m2) / 1000 : 0;
+    const tau_p = punchArea_m2 ? (Math.abs(P_kN) / punchArea_m2) / 1000 : 0;
 
     const Ap_m2 = Math.PI * D_m * D_m / 4;
     const sigma_b = Ap_m2 ? (P_kN / Ap_m2) / 1000 : 0;

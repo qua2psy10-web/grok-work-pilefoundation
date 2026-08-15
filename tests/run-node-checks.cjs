@@ -14,6 +14,7 @@ const files = [
   "js/tables/khAlpha.js",
   "js/tables/liquefaction.js",
   "js/tables/allowableStress.js",
+  "js/tables/spacing.js",
   "js/calc/project.js",
   "js/calc/soil.js",
   "js/calc/liquefaction.js",
@@ -24,6 +25,8 @@ const files = [
   "js/calc/chang.js",
   "js/calc/section.js",
   "js/calc/pileHead.js",
+  "js/calc/spacing.js",
+  "js/calc/design.js",
 ];
 
 const context = { window: {}, console };
@@ -524,6 +527,32 @@ const phHinge = PF.calc.pileHead.check({
   P_kN: 2000, H_kN: 150, M_kNm: 400,
 });
 assert("hinge skipped", phHinge.skipped === true && /ヒンジ/.test(phHinge.reason));
+
+const out = PF.calc.design.run({
+  version: 1,
+  meta: { projectName: "CIP-1" },
+  ground: valid.ground,
+  pileSpec: valid.pileSpec,
+  footing: valid.footing,
+  arrangement: valid.arrangement,
+  loadCases: valid.loadCases.concat([{
+    id: "E", name: "L2", type: "seismic_l2_t1",
+    V_kN: 12000, Hx_kN: 2000, Hy_kN: 0, Mx_kNm: 0, My_kNm: 4000
+  }]),
+});
+assert("design cases", out.cases.length === 2);
+assert("design has Ra on permanent", out.cases[0].bearing.raApplicable === true);
+assert("design L2 no Ra", out.cases[1].bearing.raApplicable === false);
+assert("design piles 9", out.nodes.length === 9);
+assert("spacing 3/1.2 ok", out.spacing.ok === true);
+
+const tight = PF.calc.spacing.check({ spacingX_m: 2, spacingY_m: 2, diameter_m: 1.2 });
+assert("spacing 2.5D warn", tight.ok === false);
+
+threw = false;
+try { PF.calc.design.run({ version: 1, ground: { layers: [] }, pileSpec: valid.pileSpec, footing: valid.footing, arrangement: valid.arrangement, loadCases: valid.loadCases }); }
+catch (e) { threw = true; }
+assert("design empty layers throws", threw);
 
 if (failed) {
   console.error(failed + " failed");
