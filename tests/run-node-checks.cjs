@@ -26,6 +26,7 @@ const files = [
   "js/calc/section.js",
   "js/calc/pileHead.js",
   "js/calc/spacing.js",
+  "js/calc/compare.js",
   "js/calc/design.js",
 ];
 
@@ -553,6 +554,10 @@ threw = false;
 try { PF.calc.design.run({ version: 1, ground: { layers: [] }, pileSpec: valid.pileSpec, footing: valid.footing, arrangement: valid.arrangement, loadCases: valid.loadCases }); }
 catch (e) { threw = true; }
 assert("design empty layers throws", threw);
+
+const cmp = PF.calc.compare.run(valid);
+assert("compare 3 rows", cmp.rows && cmp.rows.length === 3);
+assert("compare has CIP ra", Number.isFinite(cmp.rows[0].raPermanent));
 
 if (failed) {
   console.error(failed + " failed");

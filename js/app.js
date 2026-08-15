@@ -13,6 +13,15 @@
     soil_cement: "ソイルセメント",
   };
 
+  const PILE_TYPE_LABELS = {
+    cast_in_place_rc: "場所打ちRC",
+    steel_pipe: "鋼管杭",
+    phc: "PHC",
+    sc: "SC",
+    steel_soil_cement: "鋼管ソイルセメント",
+    rotary_steel: "回転杭",
+  };
+
   const LOAD_TYPE_LABELS = {
     permanent: "常時",
     wind: "風時",
@@ -413,14 +422,41 @@
 
   function renderCompare(result) {
     const out = $("compareOut");
-    let cmp = { rows: [], note: "未接続" };
+    const F = PF.format;
+    let cmp = { rows: [], note: "概算であり正式積算ではない" };
+    const input = (result && result.project) || readProject();
     try {
-      cmp = PF.calc.compare.run(result && result.project) || cmp;
+      cmp = PF.calc.compare.run(input) || cmp;
     } catch (e) {
       cmp = { rows: [], note: e.message || String(e) };
     }
-    const note = cmp.note || "未接続";
-    out.innerHTML = '<div class="panel"><h2>形式比較</h2><p>' + escapeHtml(note) + "</p></div>";
+    const note = cmp.note || "概算であり正式積算ではない";
+    const parts = [];
+    parts.push('<div class="panel">');
+    parts.push("<h2>形式比較</h2>");
+    parts.push(
+      '<p class="disclaimer-banner" style="border:1px solid #f0d78c;border-radius:6px;font-weight:700;">' +
+        escapeHtml(note) +
+        "</p>"
+    );
+    parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
+    parts.push("<th>杭種</th><th>施工法</th><th>常時 Ra (kN)</th><th>概算 (円)</th><th>注記</th>");
+    parts.push("</tr></thead><tbody>");
+    (cmp.rows || []).forEach(function (row) {
+      const pileLabel = PILE_TYPE_LABELS[row.pileType] || row.name || row.pileType;
+      const methodLabel = METHOD_LABELS[row.method] || row.method;
+      const notes = [row.note].concat(row.flags || []).filter(Boolean);
+      parts.push("<tr>");
+      parts.push("<td>" + escapeHtml(pileLabel) + "</td>");
+      parts.push("<td>" + escapeHtml(methodLabel) + "</td>");
+      parts.push('<td class="num">' + F.num(row.raPermanent, 1) + "</td>");
+      parts.push('<td class="num">' + F.num(row.costYen, 0) + "</td>");
+      parts.push("<td>" + escapeHtml(notes.join(" / ")) + "</td>");
+      parts.push("</tr>");
+    });
+    parts.push("</tbody></table></div>");
+    parts.push("</div>");
+    out.innerHTML = parts.join("");
   }
 
   function renderReport(result) {
@@ -505,6 +541,7 @@
       err.hidden = false;
       err.textContent = e.message || String(e);
       clearResults();
+      renderCompare(null);
     }
   }
 
