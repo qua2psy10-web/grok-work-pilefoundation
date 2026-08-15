@@ -11,6 +11,7 @@ const files = [
   "js/tables/qd.js",
   "js/tables/skinFriction.js",
   "js/calc/project.js",
+  "js/calc/soil.js",
 ];
 
 const context = { window: {}, console };
@@ -149,6 +150,33 @@ assert("pull n L1", T.safetyFactors.pullN("seismic_l1") === 1.5);
 assert("gamma w default", T.materials.GAMMA_W === 10);
 assert("gamma c default", T.materials.GAMMA_CONCRETE === 24.5);
 assert("gamma steel", T.materials.GAMMA_STEEL === 78.5);
+
+const S = PF.calc.soil;
+const g = valid.ground;
+const foot = valid.footing;
+const spec = valid.pileSpec;
+const built = S.buildLayers(g.layers);
+assert("layer0 top", built[0].depthTop === 0 && built[0].depthBottom === 2);
+assert("layer2 span", built[2].depthTop === 10 && built[2].depthBottom === 22);
+
+const nTip = S.tipAverageN(built, foot.depthGL_m + spec.length_m, spec.diameter_m);
+assert("tip N = 30", approx(nTip.nValue, 30, 1e-9), JSON.stringify(nTip));
+
+const segs = S.skinSegments(built, foot.depthGL_m, spec.length_m, spec.diameter_m);
+const totalL = segs.reduce(function (s, x) { return s + x.length_m; }, 0);
+assert("skin length 16.8", approx(totalL, 16.8, 1e-9), String(totalL));
+assert("no skin in 1D tip", segs.every(function (x) { return x.overlapBottom <= foot.depthGL_m + spec.length_m - spec.diameter_m + 1e-9; }));
+
+const wp = S.effectivePileWeight({
+  pileType: "cast_in_place_rc",
+  area_m2: Math.PI * 0.6 * 0.6,
+  length_m: 18,
+  headDepth_m: 2,
+  gwl_m: 2,
+  gamma_kNm3: 24.5,
+  gammaW: 10,
+});
+assert("Wp CIP submerged", approx(wp, (24.5 - 10) * Math.PI * 0.36 * 18, 1e-6));
 
 if (failed) {
   console.error(failed + " failed");
