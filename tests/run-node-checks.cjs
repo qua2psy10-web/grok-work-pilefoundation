@@ -11,8 +11,10 @@ const files = [
   "js/tables/qd.js",
   "js/tables/skinFriction.js",
   "js/tables/kvCoeff.js",
+  "js/tables/liquefaction.js",
   "js/calc/project.js",
   "js/calc/soil.js",
+  "js/calc/liquefaction.js",
   "js/calc/bearing.js",
 ];
 
@@ -118,6 +120,21 @@ try {
   threw = /羽根/.test(e.message);
 }
 assert("rotary without blade throws", threw);
+
+threw = false;
+try {
+  project.normalize({
+    version: 1,
+    ground: { layers: [{ id: "L1", thickness_m: 5, soilType: "sand", nValue: 10, gamma_kNm3: 18, gammaSat_kNm3: 20 }] },
+    pileSpec: { pileType: "steel_pipe", method: "rotary", diameter_m: 0.8, length_m: 15 },
+    footing: { depthGL_m: 2 },
+    arrangement: { rows: 1, cols: 1, spacingX_m: 3, spacingY_m: 3 },
+    loadCases: [{ id: "P", type: "permanent", V_kN: 1, Hx_kN: 0, Hy_kN: 0, Mx_kNm: 0, My_kNm: 0 }],
+  });
+} catch (e) {
+  threw = /羽根/.test(e.message);
+}
+assert("steel_pipe rotary without blade throws", threw);
 
 threw = false;
 try {
@@ -277,6 +294,34 @@ const pipeRot = PF.calc.soil.tipArea({
   rotaryBladeRatio: 1.5,
 });
 assert("steel_pipe rotary uses Aw", approx(pipeRot, Aw, 1e-6));
+
+const LiqT = PF.tables.liquefaction;
+assert("deFromFL >1", LiqT.deFromFL(1.01) === 1);
+assert("deFromFL 1.0", LiqT.deFromFL(1.0) === 2 / 3);
+assert("deFromFL mid", LiqT.deFromFL(0.8) === 2 / 3);
+assert("deFromFL 0.6", LiqT.deFromFL(0.6) === 1 / 3);
+
+const liq = PF.calc.liquefaction.evaluate({
+  layers: PF.calc.soil.buildLayers([{ id: "S", name: "砂", thickness_m: 10, soilType: "sand", nValue: 10, gamma_kNm3: 18, gammaSat_kNm3: 19, liquefiable: true, fc_pct: 10, d50_mm: 0.3 }]),
+  gwl_m: 0,
+  kh: 0.2,
+});
+assert("liq has FL", Number.isFinite(liq[0].FL));
+assert("de is 1, 2/3 or 1/3", [1, 2 / 3, 1 / 3].indexOf(liq[0].de) !== -1);
+
+const skip = PF.calc.liquefaction.evaluate({
+  layers: PF.calc.soil.buildLayers([{ id: "S", name: "砂", thickness_m: 10, soilType: "sand", nValue: 10, gamma_kNm3: 18, gammaSat_kNm3: 19, liquefiable: true }]),
+  gwl_m: 0,
+  kh: 0.2,
+});
+assert("missing Fc skipped", skip[0].status === "skipped" && skip[0].de === 1);
+
+const sigmaV = 19 * 5;
+const sigmaVp = (19 - 10) * 5;
+const Lval = 0.2 * sigmaV / sigmaVp;
+const R = 0.0882 * Math.sqrt(10 / 1.7);
+const FLexpect = R / Lval;
+assert("FL formula", approx(liq[0].FL, FLexpect, 1e-6));
 
 if (failed) {
   console.error(failed + " failed");

@@ -59,7 +59,7 @@ window.PileFoundation.calc.project = (function () {
     if (!isAllowedCombo(spec.pileType, spec.method)) {
       throw new Error("杭種と施工法の組み合わせが対象外です");
     }
-    if (spec.pileType === "rotary_steel" && spec.rotaryBladeRatio !== 1.5 && spec.rotaryBladeRatio !== 2.0) {
+    if (spec.method === "rotary" && spec.rotaryBladeRatio !== 1.5 && spec.rotaryBladeRatio !== 2.0) {
       throw new Error("回転杭は羽根比（1.5 または 2.0）を入力してください");
     }
     if (spec.method === "inner_excavation" && spec.innerExcavationTip !== "final_blow" && spec.innerExcavationTip !== "cement_milk") {
