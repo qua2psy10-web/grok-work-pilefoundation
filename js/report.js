@@ -260,6 +260,56 @@ window.PileFoundation.report = (function () {
     return parts.join("");
   }
 
+  function layoutSection(result) {
+    const f = F();
+    const sp = (result && result.spacing) || {};
+    const lay = (result && result.layout) || {};
+    const emb = lay.embedment || {};
+    const ed = lay.edge || {};
+    const parts = [];
+    parts.push("<section>");
+    parts.push("  <h2>配置チェック（参考）</h2>");
+    parts.push('  <table class="data-table meta-table">');
+    parts.push(
+      kvRow(
+        "中心間隔 / D",
+        f.num(sp.ratio, 2) + "（閾値 " + f.num(sp.threshold, 2) + "） " + (sp.ok ? "OK" : "NG")
+      )
+    );
+    parts.push(
+      kvRow(
+        "支持層根入れ",
+        f.num(emb.into_m, 2) +
+          " m（必要 " +
+          f.num(emb.required_m, 2) +
+          " m、" +
+          (emb.layerName || "—") +
+          "） " +
+          (emb.ok ? "OK" : "NG")
+      )
+    );
+    if (ed.skipped) {
+      parts.push(kvRow("縁端距離", "フーチング寸法不足のため判定なし"));
+    } else {
+      parts.push(
+        kvRow(
+          "縁端距離（最小）",
+          f.num(ed.minClear_m, 2) +
+            " m（必要 " +
+            f.num(ed.required_m, 2) +
+            " m） " +
+            (ed.ok ? "OK" : "NG")
+        )
+      );
+    }
+    parts.push("  </table>");
+    parts.push(
+      '<p class="note">計算は止めない。間隔 2.5D、根入れ 1D、縁端 1D は参考警告。</p>'
+    );
+    parts.push("</section>");
+    return parts.join("");
+  }
+
   function soilSection(project, liqCase, layers) {
     const f = F();
     const ground = (project && project.ground) || {};
@@ -269,7 +319,7 @@ window.PileFoundation.report = (function () {
     parts.push("  <h3>土層</h3>");
     parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
     parts.push(
-      "<th>層</th><th>層厚 [m]</th><th>深度 [m]</th><th>土質</th><th>N</th><th>γ</th><th>γsat</th><th>c</th><th>Fc [%]</th><th>D50 [mm]</th><th>液状化</th>"
+      "<th>層</th><th>層厚 [m]</th><th>深度 [m]</th><th>土質</th><th>N</th><th>γ</th><th>γsat</th><th>c</th><th>Fc [%]</th><th>D50 [mm]</th><th>液状化</th><th>圧密</th>"
     );
     parts.push("</tr></thead><tbody>");
     layers.forEach(function (layer) {
@@ -287,6 +337,7 @@ window.PileFoundation.report = (function () {
       parts.push('<td class="num">' + f.num(layer.fc_pct, 1) + "</td>");
       parts.push('<td class="num">' + f.num(layer.d50_mm, 2) + "</td>");
       parts.push("<td>" + (layer.liquefiable ? "対象" : "—") + "</td>");
+      parts.push("<td>" + (layer.consolidating ? "圧密" : "—") + "</td>");
       parts.push("</tr>");
     });
     parts.push("</tbody></table></div>");
@@ -454,6 +505,31 @@ window.PileFoundation.report = (function () {
     parts.push(kvRow("Wp（有効重量）", f.num(bearing.wp, 1) + " kN"));
     parts.push(kvRow("Kv", f.num(bearing.kv, 1) + " kN/m"));
     parts.push("</table>");
+    if (bearing.nsfApplied) {
+      parts.push("  <h3>負の周面摩擦（参考）</h3>");
+      parts.push(
+        '<p class="note">中立点は圧密層下端 GL-' +
+          f.num(bearing.nsfNeutral_m, 2) +
+          " m。杭頭〜中立点の fi を下向き Pn とし、押込み判定は P+Pn。Ra の式（Ru/n − Wp）は変えない。</p>"
+      );
+      parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
+      parts.push("<th>層</th><th>区間 [m]</th><th>長さ [m]</th><th>fi [kN/m²]</th>");
+      parts.push("</tr></thead><tbody>");
+      (bearing.nsfBreakdown || []).forEach(function (row) {
+        parts.push("<tr>");
+        parts.push("<td>" + escapeHtml(row.layerId) + "</td>");
+        parts.push(
+          '<td class="num">' + f.num(row.overlapTop, 2) + "〜" + f.num(row.overlapBottom, 2) + "</td>"
+        );
+        parts.push('<td class="num">' + f.num(row.length_m, 3) + "</td>");
+        parts.push('<td class="num">' + f.num(row.fi, 1) + "</td>");
+        parts.push("</tr>");
+      });
+      parts.push("</tbody></table></div>");
+      parts.push('  <table class="data-table meta-table">');
+      parts.push(kvRow("Pn", f.num(bearing.pn, 1) + " kN"));
+      parts.push("</table>");
+    }
     if (bearing.flags && bearing.flags.length) {
       parts.push('<ul class="flag-list">');
       bearing.flags.forEach(function (flag) {
@@ -489,6 +565,13 @@ window.PileFoundation.report = (function () {
             "）</span></p>"
         );
       }
+      if (b.nsfApplied) {
+        parts.push(
+          '<p class="result-kv"><span>Pn（参考） = ' +
+            f.num(b.pn, 1) +
+            " kN</span><span>押込み判定は P+Pn</span></p>"
+        );
+      }
     });
     parts.push("</section>");
     return parts.join("");
@@ -498,7 +581,8 @@ window.PileFoundation.report = (function () {
     if (!bearing) return null;
     if (P >= 0) {
       if (!bearing.raApplicable || bearing.ra == null) return null;
-      return P <= bearing.ra + 1e-9;
+      const pn = bearing.nsfApplied ? Number(bearing.pn) || 0 : 0;
+      return P + pn <= bearing.ra + 1e-9;
     }
     if (!bearing.ptaApplicable || bearing.pta == null) return null;
     return Math.abs(P) <= bearing.pta + 1e-9;
@@ -634,6 +718,7 @@ window.PileFoundation.report = (function () {
     }
 
     parts.push(metaSection(project));
+    parts.push(layoutSection(lastResult));
     parts.push(soilSection(project, liqCase, layers));
     parts.push(specSection(project, specCase, layers));
     parts.push(bearingCasesSection(cases));

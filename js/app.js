@@ -146,6 +146,7 @@
     const fc = attrNum(data.fc_pct);
     const d50 = attrNum(data.d50_mm);
     const liq = data.liquefiable ? " checked" : "";
+    const cons = data.consolidating ? " checked" : "";
     const tr = document.createElement("tr");
     tr.innerHTML =
       '<td><input type="text" class="ly-name" value="' + escapeHtml(data.name || "層") + '" /></td>' +
@@ -158,6 +159,7 @@
       '<td><input type="number" class="ly-fc" value="' + fc + '" step="0.1" /></td>' +
       '<td><input type="number" class="ly-d50" value="' + d50 + '" step="0.01" /></td>' +
       '<td class="center"><input type="checkbox" class="ly-liq"' + liq + " /></td>" +
+      '<td class="center"><input type="checkbox" class="ly-cons"' + cons + " /></td>" +
       '<td><button type="button" class="secondary ly-del">削除</button></td>';
     $("layerBody").appendChild(tr);
   }
@@ -209,6 +211,7 @@
         fc_pct: parseNum(c("ly-fc").value, true),
         d50_mm: parseNum(c("ly-d50").value, true),
         liquefiable: c("ly-liq").checked,
+        consolidating: c("ly-cons") ? c("ly-cons").checked : false,
       });
     });
     return layers;
@@ -639,7 +642,8 @@
     if (!bearing) return null;
     if (P >= 0) {
       if (!bearing.raApplicable || bearing.ra == null) return null;
-      return P <= bearing.ra + 1e-9;
+      const pn = bearing.nsfApplied ? Number(bearing.pn) || 0 : 0;
+      return P + pn <= bearing.ra + 1e-9;
     }
     if (!bearing.ptaApplicable || bearing.pta == null) return null;
     return Math.abs(P) <= bearing.pta + 1e-9;
@@ -649,8 +653,11 @@
     const F = PF.format;
     const parts = [];
     const sp = result.spacing;
+    const lay = result.layout || {};
+    const emb = lay.embedment || {};
+    const ed = lay.edge || {};
     parts.push('<div class="panel">');
-    parts.push("<h2>杭間隔</h2>");
+    parts.push("<h2>配置チェック（参考）</h2>");
     parts.push(
       '<p class="result-kv">最小中心間隔 / D = ' +
         F.num(sp.ratio, 2) +
@@ -660,6 +667,32 @@
         badge(sp.ok) +
         "</p>"
     );
+    parts.push(
+      '<p class="result-kv">支持層根入れ = ' +
+        F.num(emb.into_m, 2) +
+        " m（必要 " +
+        F.num(emb.required_m, 2) +
+        " m、" +
+        escapeHtml(emb.layerName || "—") +
+        "） " +
+        badge(emb.ok) +
+        "</p>"
+    );
+    if (ed.skipped) {
+      parts.push('<p class="result-kv">フーチング縁端距離：寸法不足のため判定なし</p>');
+    } else {
+      parts.push(
+        '<p class="result-kv">縁端距離（最小） = ' +
+          F.num(ed.minClear_m, 2) +
+          " m（必要 " +
+          F.num(ed.required_m, 2) +
+          " m = " +
+          F.num(ed.requiredRatio, 1) +
+          "D） " +
+          badge(ed.ok) +
+          "</p>"
+      );
+    }
     parts.push("</div>");
 
     result.cases.forEach(function (c) {
@@ -676,6 +709,15 @@
             " kN</span><span>Pta = " +
             F.num(b.pta, 1) +
             " kN</span></p>"
+        );
+      }
+      if (b.nsfApplied) {
+        parts.push(
+          '<p class="result-kv"><span>負の周面摩擦 Pn（参考） = ' +
+            F.num(b.pn, 1) +
+            " kN</span><span>中立点 GL-" +
+            F.num(b.nsfNeutral_m, 2) +
+            " m</span><span>押込み判定は P+Pn</span></p>"
         );
       }
       parts.push(
@@ -695,7 +737,7 @@
           " rad</span></p>"
       );
       parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
-      parts.push("<th>杭</th><th>支配</th><th>P [kN]</th><th>H [kN]</th><th>M [kNm]</th><th>δv [mm]</th><th>軸力</th>");
+      parts.push("<th>杭</th><th>支配</th><th>P [kN]</th><th>P+Pn [kN]</th><th>H [kN]</th><th>M [kNm]</th><th>δv [mm]</th><th>軸力</th>");
       parts.push("</tr></thead><tbody>");
       c.piles.forEach(function (p) {
         const dv = p.governing === "y" ? p.yDir.dv : p.xDir.dv;
@@ -711,7 +753,9 @@
         );
         parts.push("<td>" + escapeHtml(p.id) + "</td>");
         parts.push("<td>" + escapeHtml(p.governing) + "</td>");
+        const pn = b.nsfApplied && p.P >= 0 ? Number(b.pn) || 0 : 0;
         parts.push('<td class="num">' + F.num(p.P, 1) + "</td>");
+        parts.push('<td class="num">' + F.num(p.P + pn, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.H, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.M, 1) + "</td>");
         parts.push('<td class="num">' + mm(dv) + "</td>");

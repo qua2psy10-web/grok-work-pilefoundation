@@ -63,6 +63,46 @@ window.PileFoundation.calc.soil = (function () {
     };
   }
 
+  function nsfSegments(layers, headDepth, length, D) {
+    let neutral = null;
+    let neutralId = null;
+    (layers || []).forEach(function (layer) {
+      if (layer.consolidating) {
+        neutral = layer.depthBottom;
+        neutralId = layer.id;
+      }
+    });
+    if (neutral == null) {
+      return { applied: false, neutral_m: null, neutralId: null, segments: [] };
+    }
+    const skinTop = headDepth;
+    const skinBottom = headDepth + length - D;
+    const nsfBottom = Math.min(skinBottom, neutral);
+    const segs = [];
+    if (nsfBottom > skinTop) {
+      (layers || []).forEach(function (layer) {
+        const hit = overlap(skinTop, nsfBottom, layer.depthTop, layer.depthBottom);
+        if (hit.length > 0) {
+          segs.push({
+            layerId: layer.id,
+            soilType: layer.soilType,
+            nValue: layer.nValue,
+            cohesion_kNm2: layer.cohesion_kNm2,
+            length_m: hit.length,
+            overlapTop: hit.top,
+            overlapBottom: hit.bottom,
+          });
+        }
+      });
+    }
+    return {
+      applied: segs.length > 0,
+      neutral_m: neutral,
+      neutralId: neutralId,
+      segments: segs,
+    };
+  }
+
   function skinSegments(layers, headDepth, length, D) {
     const skinTop = headDepth;
     const skinBottom = headDepth + length - D;
@@ -123,6 +163,7 @@ window.PileFoundation.calc.soil = (function () {
     buildLayers: buildLayers,
     weightedN: weightedN,
     tipAverageN: tipAverageN,
+    nsfSegments: nsfSegments,
     skinSegments: skinSegments,
     effectivePileWeight: effectivePileWeight,
     steelArea: steelArea,

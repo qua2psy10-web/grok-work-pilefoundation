@@ -80,6 +80,14 @@ window.PileFoundation.calc.design = (function () {
       spacingY_m: arr.spacingY_m,
       diameter_m: spec.diameter_m,
     });
+    const layout = PF.calc.spacing.layout({
+      layers: layers,
+      headDepth_m: footing.depthGL_m,
+      length_m: spec.length_m,
+      diameter_m: spec.diameter_m,
+      footing: footing,
+      nodes: nodes,
+    });
 
     const D = spec.diameter_m;
     const I = pileI(spec);
@@ -201,6 +209,8 @@ window.PileFoundation.calc.design = (function () {
 
       const flags = [];
       if (!spacing.ok) flags.push("杭中心間隔が 2.5D 未満");
+      if (!layout.embedment.ok) flags.push("支持層への根入れが 1D 未満");
+      if (!layout.edge.skipped && !layout.edge.ok) flags.push("外周杭とフーチング縁の離れが 1D 未満");
       (bearing.flags || []).forEach(function (f) {
         pushUnique(flags, f);
       });
@@ -228,6 +238,7 @@ window.PileFoundation.calc.design = (function () {
       project: project,
       nodes: nodes,
       spacing: spacing,
+      layout: layout,
       cases: cases,
     };
   }

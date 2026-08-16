@@ -90,6 +90,28 @@ window.PileFoundation.calc.bearing = (function () {
 
     const ru = qp + qs;
 
+    const nsfInfo = soil.nsfSegments(layers, head, L, D);
+    const nsfBreakdown = [];
+    let pn = 0;
+    nsfInfo.segments.forEach(function (seg) {
+      const fiResult = tables.skinFriction.fi({
+        method: spec.method,
+        soilType: seg.soilType,
+        nValue: seg.nValue,
+        cohesion: seg.cohesion_kNm2,
+        overrides: tableOverrides.skinFriction,
+      });
+      const fi = fiResult.fi;
+      pn += U * fi * seg.length_m;
+      nsfBreakdown.push({
+        layerId: seg.layerId,
+        length_m: seg.length_m,
+        fi: fi,
+        overlapTop: seg.overlapTop,
+        overlapBottom: seg.overlapBottom,
+      });
+    });
+
     const steel = Boolean(STEEL[spec.pileType]);
     let weightArea;
     let steelArea_m2;
@@ -139,6 +161,13 @@ window.PileFoundation.calc.bearing = (function () {
     if (!qdLookup.applicable) {
       flags.push("H24 表の適用外、要別途検討");
     }
+    if (nsfInfo.applied) {
+      flags.push(
+        "負の周面摩擦（参考）Pn を押込みに加算。中立点は圧密層下端。許容支持力 Ra の式は変えない"
+      );
+    } else if (nsfInfo.neutral_m != null) {
+      flags.push("圧密層はあるが杭周面（先端 1D 控除後）と交差しない");
+    }
 
     return {
       qd: qd,
@@ -147,6 +176,11 @@ window.PileFoundation.calc.bearing = (function () {
       areaKind: qdLookup.areaKind,
       qp: qp,
       qs: qs,
+      pn: pn,
+      nsfApplied: Boolean(nsfInfo.applied),
+      nsfNeutral_m: nsfInfo.neutral_m,
+      nsfNeutralId: nsfInfo.neutralId,
+      nsfBreakdown: nsfBreakdown,
       ru: ru,
       wp: wp,
       ra: ra,

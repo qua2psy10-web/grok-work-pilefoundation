@@ -50,6 +50,7 @@ window.PileFoundation.calc.project = (function () {
         fc_pct: layer.fc_pct == null ? null : Number(layer.fc_pct),
         d50_mm: layer.d50_mm == null ? null : Number(layer.d50_mm),
         liquefiable: Boolean(layer.liquefiable),
+        consolidating: Boolean(layer.consolidating),
       };
     });
 

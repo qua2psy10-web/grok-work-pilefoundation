@@ -602,6 +602,54 @@ assert("override CIP fi 4N", fiOver.fi === 80);
 
 assert("khAlpha override seismic", PF.tables.khAlpha.alpha("n_value", "seismic_l1", { n_value: { seismic: 3 } }) === 3);
 
+assert("no NSF by default", !cip.nsfApplied && approx(cip.pn, 0, 1e-9));
+
+const nsfSpec = Object.assign({}, valid.pileSpec);
+const nsfLayers = PF.calc.soil.buildLayers(
+  valid.ground.layers.map(function (layer) {
+    return Object.assign({}, layer, { consolidating: layer.id === "L2" });
+  })
+);
+const nsfCap = PF.calc.bearing.calculate({
+  spec: nsfSpec,
+  footing: valid.footing,
+  layers: nsfLayers,
+  loadType: "permanent",
+  deByLayerId: {},
+  gwl_m: 2,
+});
+const pnExpect = Math.PI * 1.2 * 8 * 75;
+assert("NSF applied", nsfCap.nsfApplied === true);
+assert("NSF Pn", approx(nsfCap.pn, pnExpect, 0.01), String(nsfCap.pn));
+assert("NSF does not change Ru", approx(nsfCap.ru, cip.ru, 0.01));
+assert("NSF neutral 10m", approx(nsfCap.nsfNeutral_m, 10, 1e-9));
+
+const layOk = PF.calc.spacing.layout({
+  layers: builtLayers,
+  headDepth_m: 2,
+  length_m: 18,
+  diameter_m: 1.2,
+  footing: valid.footing,
+  nodes: PF.calc.arrangement.nodes(3, 3, 3, 3, []),
+});
+assert("embedment CIP-1 ok", layOk.embedment.ok === true && approx(layOk.embedment.into_m, 10, 1e-9));
+assert("edge CIP-1 8m NG", layOk.edge.ok === false && approx(layOk.edge.minClear_m, 1, 1e-9));
+
+const shortEmb = PF.calc.spacing.embedment({
+  layers: builtLayers,
+  headDepth_m: 2,
+  length_m: 9,
+  diameter_m: 1.2,
+});
+assert("embedment short NG", shortEmb.ok === false && approx(shortEmb.into_m, 1, 1e-9));
+
+const wideEdge = PF.calc.spacing.edge({
+  footing: { Lx_m: 12, Ly_m: 12 },
+  diameter_m: 1.2,
+  nodes: PF.calc.arrangement.nodes(3, 3, 3, 3, []),
+});
+assert("edge 12m OK", wideEdge.ok === true && approx(wideEdge.minClear_m, 3, 1e-9));
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);

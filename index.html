@@ -128,6 +128,7 @@
                   <th>Fc [%]</th>
                   <th>D50 [mm]</th>
                   <th>液状化</th>
+                  <th>圧密</th>
                   <th></th>
                 </tr>
               </thead>
@@ -150,6 +151,7 @@
                   <td><input type="number" class="ly-fc" step="0.1" /></td>
                   <td><input type="number" class="ly-d50" step="0.01" /></td>
                   <td class="center"><input type="checkbox" class="ly-liq" /></td>
+                  <td class="center"><input type="checkbox" class="ly-cons" /></td>
                   <td><button type="button" class="secondary ly-del">削除</button></td>
                 </tr>
                 <tr>
@@ -170,6 +172,7 @@
                   <td><input type="number" class="ly-fc" step="0.1" /></td>
                   <td><input type="number" class="ly-d50" step="0.01" /></td>
                   <td class="center"><input type="checkbox" class="ly-liq" /></td>
+                  <td class="center"><input type="checkbox" class="ly-cons" /></td>
                   <td><button type="button" class="secondary ly-del">削除</button></td>
                 </tr>
                 <tr>
@@ -190,6 +193,7 @@
                   <td><input type="number" class="ly-fc" step="0.1" /></td>
                   <td><input type="number" class="ly-d50" step="0.01" /></td>
                   <td class="center"><input type="checkbox" class="ly-liq" /></td>
+                  <td class="center"><input type="checkbox" class="ly-cons" /></td>
                   <td><button type="button" class="secondary ly-del">削除</button></td>
                 </tr>
               </tbody>
@@ -199,6 +203,7 @@
             <button type="button" id="addLayer">層を追加</button>
             <button type="button" class="secondary" id="removeLayer">末尾の層を削除</button>
           </div>
+          <p class="field-hint">圧密にチェックした層のうち最も深い下端を中立点とし、杭頭〜中立点の周面摩擦を負の周面摩擦 Pn（参考）として押込みに加算します。Ra の式は変えません。</p>
         </div>
         <div class="panel">
           <h2>柱状図</h2>
