@@ -29,6 +29,7 @@ const files = [
   "js/calc/compare.js",
   "js/calc/design.js",
   "js/calc/summary.js",
+  "js/calc/trial.js",
   "js/presets.js",
 ];
 
@@ -656,6 +657,16 @@ assert("summary L2 bearing null", sum0.cases[1].bearing == null);
 assert("summary CIP-1 edge NG", sum0.layout.edge === false);
 assert("summary overall NG", sum0.ok === false);
 assert("summary permanent has bearing", sum0.cases[0].bearing === true || sum0.cases[0].bearing === false);
+
+const td = PF.calc.trial.diameters(valid);
+assert("trial D has rows", td.rows.length >= 5);
+const d12 = td.rows.filter(function (r) { return approx(r.diameter_m, 1.2, 1e-9); })[0];
+assert("trial D=1.2 push ok", d12 && d12.pushOk === true);
+assert("trial D recommends something", td.recommended && td.recommended.pushOk === true);
+
+const tn = PF.calc.trial.counts(valid);
+assert("trial N has 3x3", tn.rows.some(function (r) { return r.rows === 3 && r.cols === 3; }));
+assert("trial N 3x3 push ok", tn.rows.some(function (r) { return r.rows === 3 && r.cols === 3 && r.pushOk === true; }));
 
 if (failed) {
   console.error(failed + " failed");

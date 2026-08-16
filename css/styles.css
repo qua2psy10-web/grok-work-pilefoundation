@@ -296,7 +296,8 @@ button:hover {
   background: var(--accent-soft);
 }
 
-.data-table tr.pick-row.is-selected td {
+.data-table tr.pick-row.is-selected td,
+.data-table tr.is-selected td {
   background: #d9e7f4;
 }
 

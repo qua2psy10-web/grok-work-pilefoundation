@@ -626,6 +626,15 @@
 
     <section class="tab-panel no-print" id="tab-compare" hidden>
       <div id="compareOut"></div>
+      <div class="panel">
+        <h2>杭径・本数の試算</h2>
+        <p class="field-hint">常時の最大軸力（P+Pn）が Ra に収まるまで、径または格子本数を振ります。杭長と中心間隔は変えません。本数試算では中抜きを外します。</p>
+        <div class="actions actions-inline">
+          <button type="button" id="btnTrialD">径を試算</button>
+          <button type="button" class="secondary" id="btnTrialN">本数を試算</button>
+        </div>
+        <div id="trialOut"></div>
+      </div>
     </section>
 
     <section class="tab-panel" id="tab-report" hidden>
@@ -660,6 +669,7 @@
     <script src="js/calc/compare.js"></script>
     <script src="js/calc/design.js"></script>
     <script src="js/calc/summary.js"></script>
+    <script src="js/calc/trial.js"></script>
     <script src="js/draw/soilLog.js"></script>
     <script src="js/draw/arrangement.js"></script>
     <script src="js/draw/diagrams.js"></script>

@@ -913,6 +913,64 @@
     out.innerHTML = parts.join("");
   }
 
+  function renderTrial(trial) {
+    const out = $("trialOut");
+    if (!out) return;
+    if (!trial) {
+      out.innerHTML = "";
+      return;
+    }
+    const F = PF.format;
+    const parts = [];
+    parts.push("<h3>" + (trial.kind === "count" ? "本数試算" : "径試算") + "</h3>");
+    parts.push('<p class="field-hint">' + escapeHtml(trial.note || "") + "</p>");
+    if (trial.recommended) {
+      parts.push(
+        '<p class="result-kv">推奨（P+Pn が Ra 以内の最小規模）: ' +
+          escapeHtml(trial.recommended.label) +
+          "　" +
+          badge(true) +
+          "</p>"
+      );
+    } else {
+      parts.push('<p class="result-kv">この範囲では Ra に収まる案はありません ' + badge(false) + "</p>");
+    }
+    parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
+    parts.push(
+      "<th>案</th><th>D [m]</th><th>配置</th><th>本数</th><th>Ra [kN]</th><th>最大 P+Pn [kN]</th><th>押込み</th><th>間隔</th><th>根入れ</th><th>縁端</th><th>概算 [円]</th><th></th>"
+    );
+    parts.push("</tr></thead><tbody>");
+    (trial.rows || []).forEach(function (row) {
+      const rec = trial.recommended && row.label === trial.recommended.label;
+      parts.push("<tr" + (rec ? ' class="is-selected"' : "") + ">");
+      parts.push("<td>" + escapeHtml(row.label) + "</td>");
+      parts.push('<td class="num">' + F.num(row.diameter_m, 2) + "</td>");
+      parts.push("<td>" + F.num(row.rows, 0) + "×" + F.num(row.cols, 0) + "</td>");
+      parts.push('<td class="num">' + F.num(row.pileCount, 0) + "</td>");
+      parts.push('<td class="num">' + F.num(row.ra, 1) + "</td>");
+      parts.push('<td class="num">' + F.num(row.maxPpn, 1) + "</td>");
+      parts.push("<td>" + (row.error ? escapeHtml(row.error) : badge(row.pushOk)) + "</td>");
+      parts.push("<td>" + badge(row.spacingOk) + "</td>");
+      parts.push("<td>" + badge(row.embedmentOk) + "</td>");
+      parts.push("<td>" + badge(row.edgeOk) + "</td>");
+      parts.push('<td class="num">' + F.num(row.costYen, 0) + "</td>");
+      parts.push(
+        '<td><button type="button" class="secondary trial-apply" data-d="' +
+          row.diameter_m +
+          '" data-rows="' +
+          row.rows +
+          '" data-cols="' +
+          row.cols +
+          '" data-kind="' +
+          escapeHtml(trial.kind) +
+          '">採用</button></td>'
+      );
+      parts.push("</tr>");
+    });
+    parts.push("</tbody></table></div>");
+    out.innerHTML = parts.join("");
+  }
+
   function renderReport(result) {
     PF.report.render($("reportRoot"), result);
   }
@@ -1184,6 +1242,38 @@
 
     document.addEventListener("input", onFieldEvent);
     document.addEventListener("change", onFieldEvent);
+
+    function runTrial(kind) {
+      const out = $("trialOut");
+      if (out) out.innerHTML = "<p class=\"field-hint\">試算中…</p>";
+      try {
+        const project = last && last.project ? last.project : readProject();
+        const trial = kind === "count" ? PF.calc.trial.counts(project) : PF.calc.trial.diameters(project);
+        renderTrial(trial);
+      } catch (e) {
+        if (out) out.innerHTML = "<p class=\"field-hint\">" + escapeHtml(e.message || String(e)) + "</p>";
+      }
+    }
+
+    $("btnTrialD").addEventListener("click", function () {
+      runTrial("diameter");
+    });
+    $("btnTrialN").addEventListener("click", function () {
+      runTrial("count");
+    });
+    document.addEventListener("click", function (e) {
+      const btn = e.target.closest ? e.target.closest(".trial-apply") : null;
+      if (!btn) return;
+      const kind = btn.getAttribute("data-kind");
+      if (kind === "diameter") {
+        setVal("diameter", btn.getAttribute("data-d"));
+      } else {
+        setVal("rows", btn.getAttribute("data-rows"));
+        setVal("cols", btn.getAttribute("data-cols"));
+        setVal("omittedIds", "");
+      }
+      recalc();
+    });
 
     $("addLayer").addEventListener("click", function () {
       addLayerRow();
