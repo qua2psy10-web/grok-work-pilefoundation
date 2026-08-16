@@ -260,6 +260,43 @@ window.PileFoundation.report = (function () {
     return parts.join("");
   }
 
+  function summarySection(result) {
+    const S = window.PileFoundation.calc.summary;
+    if (!S) return "";
+    const sum = S.evaluate(result);
+    const parts = [];
+    parts.push("<section>");
+    parts.push("  <h2>総括</h2>");
+    parts.push('<p class="note">全体判定: ' + (sum.ok ? "OK" : sum.ok === false ? "NG" : "—") + "。— は対象外。配置警告も判定に含む。</p>");
+    parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
+    parts.push(
+      "<th>ケース</th><th>押込み</th><th>引抜き</th><th>断面</th><th>杭頭</th><th>ケース計</th>"
+    );
+    parts.push("</tr></thead><tbody>");
+    sum.cases.forEach(function (row) {
+      parts.push("<tr>");
+      parts.push("<td>" + escapeHtml(row.name || row.id) + "</td>");
+      parts.push("<td>" + badge(row.bearing) + "</td>");
+      parts.push("<td>" + badge(row.pullout) + "</td>");
+      parts.push("<td>" + badge(row.section) + "</td>");
+      parts.push("<td>" + badge(row.pileHead) + "</td>");
+      parts.push("<td>" + badge(row.ok) + "</td>");
+      parts.push("</tr>");
+    });
+    parts.push("</tbody></table></div>");
+    parts.push(
+      '<p class="result-kv"><span>間隔 ' +
+        badge(sum.layout.spacing) +
+        "</span><span>根入れ " +
+        badge(sum.layout.embedment) +
+        "</span><span>縁端 " +
+        badge(sum.layout.edge) +
+        "</span></p>"
+    );
+    parts.push("</section>");
+    return parts.join("");
+  }
+
   function layoutSection(result) {
     const f = F();
     const sp = (result && result.spacing) || {};
@@ -718,6 +755,7 @@ window.PileFoundation.report = (function () {
     }
 
     parts.push(metaSection(project));
+    parts.push(summarySection(lastResult));
     parts.push(layoutSection(lastResult));
     parts.push(soilSection(project, liqCase, layers));
     parts.push(specSection(project, specCase, layers));

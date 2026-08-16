@@ -22,6 +22,10 @@ open index.html
 
 Finder で `index.html` をダブルクリックしても同じです（`file://` で動作します）。
 
+公開 URL（GitHub Pages）:
+
+https://qua2psy10-web.github.io/grok-work-pilefoundation/
+
 ## 検算
 
 ```bash

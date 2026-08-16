@@ -28,6 +28,7 @@ const files = [
   "js/calc/spacing.js",
   "js/calc/compare.js",
   "js/calc/design.js",
+  "js/calc/summary.js",
   "js/presets.js",
 ];
 
@@ -649,6 +650,12 @@ const wideEdge = PF.calc.spacing.edge({
   nodes: PF.calc.arrangement.nodes(3, 3, 3, 3, []),
 });
 assert("edge 12m OK", wideEdge.ok === true && approx(wideEdge.minClear_m, 3, 1e-9));
+
+const sum0 = PF.calc.summary.evaluate(out);
+assert("summary L2 bearing null", sum0.cases[1].bearing == null);
+assert("summary CIP-1 edge NG", sum0.layout.edge === false);
+assert("summary overall NG", sum0.ok === false);
+assert("summary permanent has bearing", sum0.cases[0].bearing === true || sum0.cases[0].bearing === false);
 
 if (failed) {
   console.error(failed + " failed");

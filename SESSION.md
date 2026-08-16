@@ -8,6 +8,7 @@
 - ブランチ: `main`
 - **GitHub**: https://github.com/qua2psy10-web/grok-work-pilefoundation
   - remote: `origin` → `https://github.com/qua2psy10-web/grok-work-pilefoundation.git`
+  - Pages: https://qua2psy10-web.github.io/grok-work-pilefoundation/
 
 ## 決定事項
 

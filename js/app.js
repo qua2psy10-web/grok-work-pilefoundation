@@ -695,6 +695,40 @@
     }
     parts.push("</div>");
 
+    const sum = PF.calc.summary ? PF.calc.summary.evaluate(result) : null;
+    if (sum) {
+      parts.push('<div class="panel">');
+      parts.push("<h2>総括</h2>");
+      parts.push(
+        '<p class="result-kv">全体判定 ' +
+          badge(sum.ok) +
+          "　（— は対象外。配置警告も判定に含む）</p>"
+      );
+      parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
+      parts.push(
+        "<th>ケース</th><th>押込み</th><th>引抜き</th><th>断面</th><th>杭頭</th><th>ケース計</th>"
+      );
+      parts.push("</tr></thead><tbody>");
+      sum.cases.forEach(function (row) {
+        parts.push("<tr>");
+        parts.push("<td>" + escapeHtml(row.name || row.id) + "</td>");
+        parts.push("<td>" + badge(row.bearing) + "</td>");
+        parts.push("<td>" + badge(row.pullout) + "</td>");
+        parts.push("<td>" + badge(row.section) + "</td>");
+        parts.push("<td>" + badge(row.pileHead) + "</td>");
+        parts.push("<td>" + badge(row.ok) + "</td>");
+        parts.push("</tr>");
+      });
+      parts.push("</tbody></table></div>");
+      parts.push('<p class="result-kv">');
+      parts.push("<span>間隔 " + badge(sum.layout.spacing) + "</span>");
+      parts.push("<span>根入れ " + badge(sum.layout.embedment) + "</span>");
+      parts.push("<span>縁端 " + badge(sum.layout.edge) + "</span>");
+      parts.push("<span>配置計 " + badge(sum.layout.ok) + "</span>");
+      parts.push("</p>");
+      parts.push("</div>");
+    }
+
     result.cases.forEach(function (c) {
       const lc = c.loadCase;
       const b = c.bearing;
