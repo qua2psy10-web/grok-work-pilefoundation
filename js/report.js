@@ -399,14 +399,19 @@ window.PileFoundation.report = (function () {
           "（地震時ケースがあればそれを、なければ先頭ケース）</p>"
       );
       parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
-      parts.push("<th>層</th><th>状態</th><th>R</th><th>L</th><th>FL</th><th>De</th><th>注記</th>");
+      parts.push(
+        "<th>層</th><th>状態</th><th>N1</th><th>Na</th><th>R</th><th>rd</th><th>L</th><th>FL</th><th>De</th><th>注記</th>"
+      );
       parts.push("</tr></thead><tbody>");
       liq.forEach(function (row) {
         const layer = byLayer[row.layerId];
         parts.push("<tr>");
         parts.push("<td>" + escapeHtml((layer && (layer.name || layer.id)) || row.layerId || "—") + "</td>");
         parts.push("<td>" + escapeHtml(row.status === "ok" ? "判定" : "対象外") + "</td>");
+        parts.push('<td class="num">' + f.num(row.N1, 2) + "</td>");
+        parts.push('<td class="num">' + f.num(row.Na, 2) + "</td>");
         parts.push('<td class="num">' + f.num(row.R, 3) + "</td>");
+        parts.push('<td class="num">' + f.num(row.rd, 3) + "</td>");
         parts.push('<td class="num">' + f.num(row.L, 3) + "</td>");
         parts.push('<td class="num">' + f.num(row.FL, 3) + "</td>");
         parts.push('<td class="num">' + f.num(row.de, 2) + "</td>");

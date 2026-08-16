@@ -85,28 +85,50 @@ window.PileFoundation.calc.liquefaction = (function () {
         return skipped(layer, "kh=0 または有効上載圧=0");
       }
 
-      const Lval = kh * sigmaV / sigmaVp;
+      const T = window.PileFoundation.tables.liquefaction;
+      const rd = T.rd(mid);
+      const Lval = rd * kh * sigmaV / sigmaVp;
       if (!Number.isFinite(Lval) || Lval === 0) {
         return skipped(layer, "L=0");
       }
 
-      // 第1版は生 N。Fc 補正は overrides で追加
-      const nValue = Number(layer.nValue);
-      const R = 0.0882 * Math.sqrt(nValue / 1.7);
+      const corr = T.correctN({
+        nValue: layer.nValue,
+        sigmaVp: sigmaVp,
+        fc_pct: layer.fc_pct,
+        d50_mm: layer.d50_mm,
+      });
+      if (corr.Na == null || !Number.isFinite(corr.Na)) {
+        return skipped(layer, "Na が算定できない");
+      }
+
+      const RL = T.RL(corr.Na);
+      const cw = T.cw(RL, opts.loadType);
+      const R = cw * RL;
       const FL = R / Lval;
       if (!Number.isFinite(FL)) {
         return skipped(layer, "FL が非有限");
       }
       const de = deFromFL(FL, overrides);
+      const notes = [];
+      if (corr.kind === "d50") notes.push("Na は D50 補正（礫）");
+      else notes.push("Na は Fc 補正");
+      if (Number(layer.d50_mm) > 10) notes.push("D50>10mm は判定対象外の可能性");
 
       return {
         layerId: layer.id,
         status: "ok",
         R: R,
+        RL: RL,
+        cw: cw,
+        rd: rd,
         L: Lval,
         FL: FL,
         de: de,
-        note: "",
+        N1: corr.N1,
+        Na: corr.Na,
+        naKind: corr.kind,
+        note: notes.join("、"),
       };
     });
   }

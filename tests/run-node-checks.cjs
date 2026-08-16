@@ -320,6 +320,7 @@ const liq = PF.calc.liquefaction.evaluate({
   layers: PF.calc.soil.buildLayers([{ id: "S", name: "砂", thickness_m: 10, soilType: "sand", nValue: 10, gamma_kNm3: 18, gammaSat_kNm3: 19, liquefiable: true, fc_pct: 10, d50_mm: 0.3 }]),
   gwl_m: 0,
   kh: 0.2,
+  loadType: "seismic_l1",
 });
 assert("liq has FL", Number.isFinite(liq[0].FL));
 assert("de is 1, 2/3 or 1/3", [1, 2 / 3, 1 / 3].indexOf(liq[0].de) !== -1);
@@ -328,15 +329,33 @@ const skip = PF.calc.liquefaction.evaluate({
   layers: PF.calc.soil.buildLayers([{ id: "S", name: "砂", thickness_m: 10, soilType: "sand", nValue: 10, gamma_kNm3: 18, gammaSat_kNm3: 19, liquefiable: true }]),
   gwl_m: 0,
   kh: 0.2,
+  loadType: "seismic_l1",
 });
 assert("missing Fc skipped", skip[0].status === "skipped" && skip[0].de === 1);
 
 const sigmaV = 19 * 5;
 const sigmaVp = (19 - 10) * 5;
-const Lval = 0.2 * sigmaV / sigmaVp;
-const R = 0.0882 * Math.sqrt(10 / 1.7);
-const FLexpect = R / Lval;
-assert("FL formula", approx(liq[0].FL, FLexpect, 1e-6));
+const n1 = 170 * 10 / (sigmaVp + 70);
+assert("N1 formula", approx(n1, 170 * 10 / 115, 1e-9));
+assert("Fc<=10 Na=N1", approx(liq[0].Na, n1, 1e-6));
+assert("Fc<=10 kind", liq[0].naKind === "fc");
+const rd = 1 - 0.015 * 5;
+const Lval = rd * 0.2 * sigmaV / sigmaVp;
+const RL = 0.0882 * Math.sqrt(n1 / 1.7) + 1.6e-6 * Math.pow(n1 - 14, 4.5);
+assert("rd 5m", approx(liq[0].rd, rd, 1e-9));
+assert("FL with Na", approx(liq[0].FL, RL / Lval, 1e-6), String(liq[0].FL));
+
+const na20 = PF.tables.liquefaction.correctN({ nValue: 10, sigmaVp: 45, fc_pct: 20, d50_mm: 0.3 });
+assert("Fc20 c1", approx(na20.c1, 60 / 50, 1e-9));
+assert("Fc20 c2", approx(na20.c2, 10 / 18, 1e-9));
+assert("Fc20 Na", approx(na20.Na, (60 / 50) * n1 + 10 / 18, 1e-6));
+
+const naG = PF.tables.liquefaction.correctN({ nValue: 10, sigmaVp: 45, fc_pct: 5, d50_mm: 5 });
+const gFac = 1 - 0.36 * Math.log(5 / 2) / Math.LN10;
+assert("gravel Na", approx(naG.Na, gFac * n1, 1e-6) && naG.kind === "d50");
+
+assert("cw L1 is 1", PF.tables.liquefaction.cw(0.3, "seismic_l1") === 1);
+assert("cw TypeII mid", approx(PF.tables.liquefaction.cw(0.2, "seismic_l2_t2"), 3.3 * 0.2 + 0.67, 1e-9));
 
 assert("khAlpha n_value permanent", T.khAlpha.alpha("n_value", "permanent") === 1);
 assert("khAlpha n_value seismic", T.khAlpha.alpha("n_value", "seismic_l1") === 2);

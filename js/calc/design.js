@@ -106,6 +106,7 @@ window.PileFoundation.calc.design = (function () {
         layers: layers,
         gwl_m: gwl,
         kh: kh,
+        loadType: lc.type,
         overrides: tableOverrides.liquefaction,
       });
 
