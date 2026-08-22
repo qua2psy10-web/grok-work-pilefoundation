@@ -216,6 +216,14 @@ window.PileFoundation.calc.design = (function () {
         pushUnique(flags, f);
       });
       if (isL2(lc.type)) flags.push("L2 は許容支持力・許容応力度の対象外");
+      const dh_m = Math.hypot(Number(dispX.dh) || 0, Number(dispY.dh) || 0);
+      const dh_mm = dh_m * 1000;
+      const seismic = isSeismic(lc.type) || isL2(lc.type);
+      const allow_mm = seismic
+        ? (Number(spec.dispAllowSeismic_mm) || 15)
+        : (Number(spec.dispAllowPermanent_mm) || 15);
+      const dispOk = dh_mm <= allow_mm + 1e-9;
+      if (!dispOk) flags.push("杭頭水平変位が許容 " + allow_mm + " mm を超える");
       (dispX.flags || []).forEach(function (f) {
         pushUnique(flags, f);
       });
@@ -230,6 +238,7 @@ window.PileFoundation.calc.design = (function () {
         springs: springs,
         dispX: dispX,
         dispY: dispY,
+        displacement: { dh_m: dh_m, dh_mm: dh_mm, allow_mm: allow_mm, ok: dispOk },
         piles: piles,
         flags: flags,
       };

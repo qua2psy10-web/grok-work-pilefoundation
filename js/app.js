@@ -289,6 +289,8 @@
         stirrupDia_mm: numId("stirrupDia"),
         stirrupPitch_mm: numId("stirrupPitch"),
         headJoint: $("headJoint").value,
+        dispAllowPermanent_mm: numId("dispAllowP"),
+        dispAllowSeismic_mm: numId("dispAllowS"),
       },
       footing: {
         Lx_m: numId("Lx"),
@@ -557,6 +559,8 @@
     setVal("stirrupDia", spec.stirrupDia_mm);
     setVal("stirrupPitch", spec.stirrupPitch_mm);
     setVal("headJoint", spec.headJoint);
+    setVal("dispAllowP", spec.dispAllowPermanent_mm);
+    setVal("dispAllowS", spec.dispAllowSeismic_mm);
 
     setVal("Lx", footing.Lx_m);
     setVal("Ly", footing.Ly_m);
@@ -706,7 +710,7 @@
       );
       parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
       parts.push(
-        "<th>ケース</th><th>押込み</th><th>引抜き</th><th>断面</th><th>杭頭</th><th>ケース計</th>"
+        "<th>ケース</th><th>押込み</th><th>引抜き</th><th>変位</th><th>断面</th><th>杭頭</th><th>ケース計</th>"
       );
       parts.push("</tr></thead><tbody>");
       sum.cases.forEach(function (row) {
@@ -714,6 +718,7 @@
         parts.push("<td>" + escapeHtml(row.name || row.id) + "</td>");
         parts.push("<td>" + badge(row.bearing) + "</td>");
         parts.push("<td>" + badge(row.pullout) + "</td>");
+        parts.push("<td>" + badge(row.displacement) + "</td>");
         parts.push("<td>" + badge(row.section) + "</td>");
         parts.push("<td>" + badge(row.pileHead) + "</td>");
         parts.push("<td>" + badge(row.ok) + "</td>");
@@ -770,6 +775,17 @@
           F.num(c.dispY.rotation, 6) +
           " rad</span></p>"
       );
+      if (c.displacement) {
+        parts.push(
+          '<p class="result-kv"><span>δf = ' +
+            F.num(c.displacement.dh_mm, 2) +
+            " mm</span><span>許容 " +
+            F.num(c.displacement.allow_mm, 1) +
+            " mm</span> " +
+            badge(c.displacement.ok) +
+            "</p>"
+        );
+      }
       parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
       parts.push("<th>杭</th><th>支配</th><th>P [kN]</th><th>P+Pn [kN]</th><th>H [kN]</th><th>M [kNm]</th><th>δv [mm]</th><th>軸力</th>");
       parts.push("</tr></thead><tbody>");

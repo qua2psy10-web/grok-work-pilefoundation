@@ -270,7 +270,7 @@ window.PileFoundation.report = (function () {
     parts.push('<p class="note">全体判定: ' + (sum.ok ? "OK" : sum.ok === false ? "NG" : "—") + "。— は対象外。配置警告も判定に含む。</p>");
     parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
     parts.push(
-      "<th>ケース</th><th>押込み</th><th>引抜き</th><th>断面</th><th>杭頭</th><th>ケース計</th>"
+      "<th>ケース</th><th>押込み</th><th>引抜き</th><th>変位</th><th>断面</th><th>杭頭</th><th>ケース計</th>"
     );
     parts.push("</tr></thead><tbody>");
     sum.cases.forEach(function (row) {
@@ -278,6 +278,7 @@ window.PileFoundation.report = (function () {
       parts.push("<td>" + escapeHtml(row.name || row.id) + "</td>");
       parts.push("<td>" + badge(row.bearing) + "</td>");
       parts.push("<td>" + badge(row.pullout) + "</td>");
+      parts.push("<td>" + badge(row.displacement) + "</td>");
       parts.push("<td>" + badge(row.section) + "</td>");
       parts.push("<td>" + badge(row.pileHead) + "</td>");
       parts.push("<td>" + badge(row.ok) + "</td>");
@@ -545,7 +546,7 @@ window.PileFoundation.report = (function () {
     parts.push(kvRow("Qs", f.num(bearing.qs, 1) + " kN"));
     parts.push(kvRow("Ru = Qp + Qs", f.num(bearing.ru, 1) + " kN"));
     parts.push(kvRow("Wp（有効重量）", f.num(bearing.wp, 1) + " kN"));
-    parts.push(kvRow("Kv", f.num(bearing.kv, 1) + " kN/m"));
+    parts.push(kvRow("Kv", f.num(bearing.kv, 1) + " kN/m（a=" + f.num(bearing.aKv, 3) + "）"));
     parts.push("</table>");
     if (bearing.nsfApplied) {
       parts.push("  <h3>負の周面摩擦（参考）</h3>");

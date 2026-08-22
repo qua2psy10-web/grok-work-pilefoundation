@@ -115,6 +115,8 @@ window.PileFoundation.calc.project = (function () {
         stirrupPitch_mm: spec.stirrupPitch_mm == null ? 150 : Number(spec.stirrupPitch_mm),
         headJoint: spec.headJoint || "rigid",
         soilCementDiameter_m: spec.soilCementDiameter_m == null ? Number(spec.diameter_m) : Number(spec.soilCementDiameter_m),
+        dispAllowPermanent_mm: spec.dispAllowPermanent_mm == null ? 15 : Number(spec.dispAllowPermanent_mm),
+        dispAllowSeismic_mm: spec.dispAllowSeismic_mm == null ? 15 : Number(spec.dispAllowSeismic_mm),
       },
       footing: {
         Lx_m: Number(footing.Lx_m) || 0,

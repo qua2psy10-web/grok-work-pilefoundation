@@ -58,15 +58,17 @@ window.PileFoundation.calc.summary = (function () {
     const pullout = combine(pull);
     const section = combine(sect);
     const pileHead = combine(head);
+    const disp = c.displacement && c.displacement.ok;
     return {
       id: lc.id,
       name: lc.name || lc.id,
       type: lc.type,
       bearing: bearing,
       pullout: pullout,
+      displacement: disp == null ? null : Boolean(disp),
       section: section,
       pileHead: pileHead,
-      ok: combine([bearing, pullout, section, pileHead]),
+      ok: combine([bearing, pullout, disp, section, pileHead]),
     };
   }
 

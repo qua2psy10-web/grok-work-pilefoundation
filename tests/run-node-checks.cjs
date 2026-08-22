@@ -241,7 +241,8 @@ assert("CIP Ra permanent", approx(cip.ra, Ra, 0.01));
 assert("CIP Pta permanent", approx(cip.pta, Pta, 0.01));
 assert("CIP Ra applicable", cip.raApplicable === true);
 assert("CIP 1D note present", cip.flags.some(function (f) { return /1D/.test(f); }));
-assert("CIP Kv", approx(cip.kv, 0.91 * A * 2.5e7 / 18, 1));
+assert("CIP Kv a", approx(cip.aKv, 0.031 * 15 - 0.15, 1e-6));
+assert("CIP Kv", approx(cip.kv, (0.031 * 15 - 0.15) * A * 2.5e7 / 18, 1));
 
 const cipL2 = B.calculate({
   spec: valid.pileSpec,
@@ -686,6 +687,18 @@ assert("trial D recommends something", td.recommended && td.recommended.pushOk =
 const tn = PF.calc.trial.counts(valid);
 assert("trial N has 3x3", tn.rows.some(function (r) { return r.rows === 3 && r.cols === 3; }));
 assert("trial N 3x3 push ok", tn.rows.some(function (r) { return r.rows === 3 && r.cols === 3 && r.pushOk === true; }));
+
+assert("Kv CIP FORUM8 a", approx(PF.tables.kvCoeff.a("cast_in_place_rc", 25, 1.2), 0.031 * (25 / 1.2) - 0.15, 1e-6));
+assert("out has disp", out.cases[0].displacement && Number.isFinite(out.cases[0].displacement.dh_mm));
+assert("CIP-1 disp allow 15", out.cases[0].displacement.allow_mm === 15);
+
+const kui1 = (PF.presets.builtin || []).filter(function (p) { return p.id === "forum8-kui1"; })[0];
+assert("kui1 preset exists", kui1 && kui1.data);
+const kui1run = PF.calc.design.run(kui1.data);
+const kui1perm = kui1run.cases.filter(function (c) { return c.loadCase.type === "permanent"; })[0];
+assert("kui1 Ra finite", kui1perm && Number.isFinite(kui1perm.bearing.ra));
+assert("kui1 12 piles", kui1run.nodes.length === 12);
+assert("kui1 disp checked", kui1perm.displacement && kui1perm.displacement.allow_mm === 15);
 
 if (failed) {
   console.error(failed + " failed");
