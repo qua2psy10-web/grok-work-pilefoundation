@@ -700,6 +700,15 @@ assert("kui1 Ra finite", kui1perm && Number.isFinite(kui1perm.bearing.ra));
 assert("kui1 12 piles", kui1run.nodes.length === 12);
 assert("kui1 disp checked", kui1perm.displacement && kui1perm.displacement.allow_mm === 15);
 
+const kui2 = (PF.presets.builtin || []).filter(function (p) { return p.id === "forum8-kui2"; })[0];
+assert("kui2 preset exists", kui2 && kui2.data);
+const kui2run = PF.calc.design.run(kui2.data);
+assert("kui2 20 piles", kui2run.nodes.length === 20);
+assert("kui2 PHC milk", kui2run.project.pileSpec.pileType === "phc" && kui2run.project.pileSpec.innerExcavationTip === "cement_milk");
+const kui2perm = kui2run.cases.filter(function (c) { return c.loadCase.type === "permanent"; })[0];
+assert("kui2 Ra finite", kui2perm && Number.isFinite(kui2perm.bearing.ra));
+assert("kui2 head above GL", kui2run.project.footing.depthGL_m < 0);
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);
