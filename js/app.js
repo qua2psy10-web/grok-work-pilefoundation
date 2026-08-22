@@ -759,6 +759,19 @@
             " m</span><span>押込み判定は P+Pn</span></p>"
         );
       }
+      if (c.springs) {
+        parts.push(
+          '<p class="result-kv"><span>kH = ' +
+            F.num(c.springs.kH, 0) +
+            " kN/m³</span><span>β = " +
+            F.num(c.springs.beta, 4) +
+            " m⁻¹</span><span>BH = " +
+            F.num(c.springs.BH, 3) +
+            " m</span><span>1/β = " +
+            F.num(c.springs.oneBeta, 2) +
+            " m</span></p>"
+        );
+      }
       parts.push(
         '<p class="result-kv"><span>δv = ' +
           mm(c.dispX.dv) +

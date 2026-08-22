@@ -35,18 +35,6 @@ window.PileFoundation.calc.design = (function () {
     return Math.PI * Math.pow(D, 4) / 64;
   }
 
-  function nHeadValue(soil, layers, head) {
-    const n = soil.weightedN(layers, head, head + 1);
-    if (n > 0) return n;
-    for (let i = 0; i < layers.length; i++) {
-      const layer = layers[i];
-      if (head >= layer.depthTop && head <= layer.depthBottom) {
-        return Number(layer.nValue);
-      }
-    }
-    return layers.length ? Number(layers[layers.length - 1].nValue) : 0;
-  }
-
   function pickGoverning(px, py) {
     const mX = Math.abs(px.M);
     const mY = Math.abs(py.M);
@@ -93,7 +81,6 @@ window.PileFoundation.calc.design = (function () {
     const I = pileI(spec);
     const EI = spec.E_kNm2 * I;
     const head = footing.depthGL_m;
-    const nHead = nHeadValue(PF.calc.soil, layers, head);
     const gwl = ground.groundWaterLevel_m;
     const tableOverrides = project.tableOverrides || {};
     const nodesY = nodes.map(function (n) {
@@ -131,7 +118,8 @@ window.PileFoundation.calc.design = (function () {
         D: D,
         E: spec.E_kNm2,
         I: I,
-        nValue: nHead,
+        layers: layers,
+        head: head,
         loadType: lc.type,
         headJoint: spec.headJoint,
         khAlphaOverrides: tableOverrides.khAlpha,

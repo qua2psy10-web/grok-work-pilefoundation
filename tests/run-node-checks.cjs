@@ -368,13 +368,8 @@ assert("weightedN 0–4m", approx(nHead, 10, 1e-9), String(nHead));
 
 const E0 = 2800 * 15;
 const kH0 = (1 / 0.3) * 1 * E0;
-const kH = kH0 * Math.pow(1.2 / 0.3, -0.75);
 const I = Math.PI * Math.pow(1.2, 4) / 64;
 const EI = 2.5e7 * I;
-const beta = Math.pow((kH * 1.2) / (4 * EI), 0.25);
-const K1 = 4 * EI * Math.pow(beta, 3);
-const K2 = 2 * EI * Math.pow(beta, 2);
-const K4 = 2 * EI * beta;
 const spr = PF.calc.springs.calculate({
   D: 1.2,
   E: 2.5e7,
@@ -383,17 +378,18 @@ const spr = PF.calc.springs.calculate({
   loadType: "permanent",
   e0Method: "n_value",
 });
-assert("kH", approx(spr.kH, kH, 1e-4));
-assert("beta", approx(spr.beta, beta, 1e-6));
-assert("K1 rigid", approx(spr.K1, K1, 1e-3));
-assert("K2 rigid", approx(spr.K2, K2, 1e-3));
-assert("K4 rigid", approx(spr.K4, K4, 1e-3));
+assert("BH = sqrt(D/β)", approx(spr.BH, Math.sqrt(1.2 / spr.beta), 1e-6));
+assert("kH uses BH", approx(spr.kH, kH0 * Math.pow(spr.BH / 0.3, -0.75), 1e-3));
+assert("beta from kH", approx(spr.beta, Math.pow((spr.kH * 1.2) / (4 * EI), 0.25), 1e-6));
+assert("K1 rigid", approx(spr.K1, 4 * EI * Math.pow(spr.beta, 3), 1e-3));
+assert("K2 rigid", approx(spr.K2, 2 * EI * Math.pow(spr.beta, 2), 1e-3));
+assert("K4 rigid", approx(spr.K4, 2 * EI * spr.beta, 1e-3));
 
 const hinge = PF.calc.springs.calculate({
   D: 1.2, E: 2.5e7, I: I, nValue: 15, loadType: "permanent", e0Method: "n_value", headJoint: "hinge",
 });
 assert("hinge K4=0", hinge.K4 === 0 && hinge.K2 === 0);
-assert("hinge K1", approx(hinge.K1, 2 * EI * Math.pow(beta, 3), 1e-3));
+assert("hinge K1", approx(hinge.K1, 2 * EI * Math.pow(spr.beta, 3), 1e-3));
 
 const nodes1 = PF.calc.arrangement.nodes(1, 1, 3, 3, []);
 assert("1 pile at origin", nodes1.length === 1 && nodes1[0].x === 0 && nodes1[0].y === 0);
@@ -699,6 +695,8 @@ const kui1perm = kui1run.cases.filter(function (c) { return c.loadCase.type === 
 assert("kui1 Ra finite", kui1perm && Number.isFinite(kui1perm.bearing.ra));
 assert("kui1 12 piles", kui1run.nodes.length === 12);
 assert("kui1 disp checked", kui1perm.displacement && kui1perm.displacement.allow_mm === 15);
+assert("kui1 beta ~0.15", kui1perm.springs && approx(kui1perm.springs.beta, 0.1496, 0.01), String(kui1perm.springs && kui1perm.springs.beta));
+assert("kui1 layer kH", kui1perm.springs && kui1perm.springs.layers && kui1perm.springs.layers[0] && approx(kui1perm.springs.layers[0].kH, 3466, 80), String(kui1perm.springs.layers[0] && kui1perm.springs.layers[0].kH));
 
 const kui2 = (PF.presets.builtin || []).filter(function (p) { return p.id === "forum8-kui2"; })[0];
 assert("kui2 preset exists", kui2 && kui2.data);

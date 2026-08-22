@@ -548,6 +548,35 @@ window.PileFoundation.report = (function () {
     parts.push(kvRow("Wp（有効重量）", f.num(bearing.wp, 1) + " kN"));
     parts.push(kvRow("Kv", f.num(bearing.kv, 1) + " kN/m（a=" + f.num(bearing.aKv, 3) + "）"));
     parts.push("</table>");
+    const spr0 = firstCase && firstCase.springs;
+    if (spr0) {
+      parts.push("  <h3>水平地盤反力係数 kH</h3>");
+      parts.push(
+        '<p class="note">B<sub>H</sub>=√(D/β)。層ごとの kH を杭頭から 1/β で平均し、Chang と杭頭ばねに使う。α は常時 1・地震時 2（N 値法）。</p>'
+      );
+      parts.push('  <table class="data-table meta-table">');
+      parts.push(kvRow("β", f.num(spr0.beta, 4) + " m⁻¹"));
+      parts.push(kvRow("1/β", f.num(spr0.oneBeta, 3) + " m"));
+      parts.push(kvRow("BH", f.num(spr0.BH, 3) + " m"));
+      parts.push(kvRow("kH（平均）", f.num(spr0.kH, 0) + " kN/m³"));
+      parts.push(kvRow("α", f.num(spr0.alpha, 2)));
+      parts.push("</table>");
+      if (spr0.layers && spr0.layers.length) {
+        parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
+        parts.push("<th>層</th><th>N</th><th>E0 [kN/m²]</th><th>kH [kN/m³]</th><th>1/β 内の長さ [m]</th>");
+        parts.push("</tr></thead><tbody>");
+        spr0.layers.forEach(function (row) {
+          parts.push("<tr>");
+          parts.push("<td>" + escapeHtml(row.name || row.layerId || "—") + "</td>");
+          parts.push('<td class="num">' + f.num(row.nValue, 1) + "</td>");
+          parts.push('<td class="num">' + f.num(row.E0, 0) + "</td>");
+          parts.push('<td class="num">' + f.num(row.kH, 0) + "</td>");
+          parts.push('<td class="num">' + f.num(row.lengthInBeta, 3) + "</td>");
+          parts.push("</tr>");
+        });
+        parts.push("</tbody></table></div>");
+      }
+    }
     if (bearing.nsfApplied) {
       parts.push("  <h3>負の周面摩擦（参考）</h3>");
       parts.push(
