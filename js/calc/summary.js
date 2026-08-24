@@ -94,5 +94,56 @@ window.PileFoundation.calc.summary = (function () {
     };
   }
 
-  return { combine: combine, evaluate: evaluate };
+  function listing(result) {
+    const ev = evaluate(result);
+    const rows = ((result && result.cases) || []).map(function (c, i) {
+      const lc = c.loadCase || {};
+      const b = c.bearing || {};
+      const d = c.displacement || {};
+      const piles = c.piles || [];
+      let Pmax = null;
+      let Pmin = null;
+      piles.forEach(function (p) {
+        const P = Number(p.P);
+        if (!Number.isFinite(P)) return;
+        if (Pmax == null || P > Pmax) Pmax = P;
+        if (Pmin == null || P < Pmin) Pmin = P;
+      });
+      const pn = b.nsfApplied ? Number(b.pn) || 0 : 0;
+      const evRow = ev.cases[i] || {};
+      return {
+        id: lc.id,
+        name: lc.name || lc.id,
+        type: lc.type,
+        V: lc.V_kN,
+        Hx: lc.Hx_kN,
+        Hy: lc.Hy_kN,
+        Mx: lc.Mx_kNm,
+        My: lc.My_kNm,
+        ux_mm: d.ux_mm,
+        uy_mm: d.uy_mm,
+        uz_mm: d.uz_mm,
+        df_mm: d.dh_mm,
+        allow_mm: d.allow_mm,
+        rx: d.rx,
+        ry: d.ry,
+        rz: d.rz,
+        Pmax: Pmax,
+        Pmin: Pmin,
+        PmaxPn: Pmax != null && Pmax >= 0 ? Pmax + pn : Pmax,
+        ra: b.raApplicable ? b.ra : null,
+        pta: b.ptaApplicable ? b.pta : null,
+        pn: pn,
+        bearing: evRow.bearing,
+        pullout: evRow.pullout,
+        displacement: evRow.displacement,
+        section: evRow.section,
+        pileHead: evRow.pileHead,
+        ok: evRow.ok,
+      };
+    });
+    return { layout: ev.layout, cases: ev.cases, ok: ev.ok, rows: rows };
+  }
+
+  return { combine: combine, evaluate: evaluate, listing: listing };
 })();

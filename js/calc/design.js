@@ -35,15 +35,6 @@ window.PileFoundation.calc.design = (function () {
     return Math.PI * Math.pow(D, 4) / 64;
   }
 
-  function pickGoverning(px, py) {
-    const mX = Math.abs(px.M);
-    const mY = Math.abs(py.M);
-    if (mY > mX + 1e-12) return { dir: "y", pile: py };
-    if (mX > mY + 1e-12) return { dir: "x", pile: px };
-    if (Math.abs(py.H) > Math.abs(px.H)) return { dir: "y", pile: py };
-    return { dir: "x", pile: px };
-  }
-
   function pushUnique(flags, value) {
     if (value && flags.indexOf(value) === -1) flags.push(value);
   }
@@ -83,10 +74,6 @@ window.PileFoundation.calc.design = (function () {
     const head = footing.depthGL_m;
     const gwl = ground.groundWaterLevel_m;
     const tableOverrides = project.tableOverrides || {};
-    const nodesY = nodes.map(function (n) {
-      return { id: n.id, x: n.y, y: n.x, row: n.row, col: n.col };
-    });
-
     const cases = project.loadCases.map(function (lc) {
       const kh = khForCase(ground, lc.type);
       const liquefaction = PF.calc.liquefaction.evaluate({
@@ -125,37 +112,38 @@ window.PileFoundation.calc.design = (function () {
         khAlphaOverrides: tableOverrides.khAlpha,
       });
 
-      const dispX = PF.calc.displacement.solveCase({
+      const group = PF.calc.displacement.solveGroup({
         nodes: nodes,
         kv: bearing.kv,
         springs: springs,
         V: lc.V_kN,
-        H: lc.Hx_kN,
-        M: lc.My_kNm,
-        inclination_deg: arr.inclination_deg,
-      });
-      const dispY = PF.calc.displacement.solveCase({
-        nodes: nodesY,
-        kv: bearing.kv,
-        springs: springs,
-        V: lc.V_kN,
-        H: lc.Hy_kN,
-        M: lc.Mx_kNm,
+        Hx: lc.Hx_kN,
+        Hy: lc.Hy_kN,
+        Mx: lc.Mx_kNm,
+        My: lc.My_kNm,
         inclination_deg: arr.inclination_deg,
       });
 
-      const byIdY = {};
-      dispY.piles.forEach(function (p) {
-        byIdY[p.id] = p;
-      });
+      const dispX = {
+        dv: group.uz,
+        dh: group.ux,
+        rotation: group.ry,
+        piles: group.piles,
+        flags: group.flags,
+      };
+      const dispY = {
+        dv: group.uz,
+        dh: group.uy,
+        rotation: group.rx,
+        piles: group.piles,
+        flags: group.flags,
+      };
 
-      const piles = dispX.piles.map(function (px) {
-        const py = byIdY[px.id];
-        const gov = pickGoverning(px, py);
-        const g = gov.pile;
+      const piles = group.piles.map(function (p) {
+        const gov = Math.abs(p.My) >= Math.abs(p.Mx) ? "x" : "y";
         const chang = PF.calc.chang.profile({
-          H: g.H,
-          M: g.M,
+          H: p.H,
+          M: p.M,
           beta: springs.beta,
           EI: EI,
           kH: springs.kH,
@@ -168,28 +156,35 @@ window.PileFoundation.calc.design = (function () {
         const section = PF.calc.section.check({
           spec: spec,
           loadType: lc.type,
-          P_kN: g.P,
-          M_kNm: g.M,
-          H_kN: g.H,
+          P_kN: p.P,
+          M_kNm: p.M,
+          H_kN: p.H,
         });
         const pileHead = PF.calc.pileHead.check({
           spec: spec,
           footing: footing,
           loadType: lc.type,
-          P_kN: g.P,
-          H_kN: g.H,
-          M_kNm: g.M,
+          P_kN: p.P,
+          H_kN: p.H,
+          M_kNm: p.M,
         });
         return {
-          id: px.id,
-          x: px.x,
-          y: px.y,
-          P: g.P,
-          H: g.H,
-          M: g.M,
-          governing: gov.dir,
-          xDir: { P: px.P, H: px.H, M: px.M, dv: px.dv, dh: px.dh },
-          yDir: { P: py.P, H: py.H, M: py.M, dv: py.dv, dh: py.dh },
+          id: p.id,
+          x: p.x,
+          y: p.y,
+          P: p.P,
+          H: p.H,
+          Hx: p.Hx,
+          Hy: p.Hy,
+          M: p.M,
+          Mx: p.Mx,
+          My: p.My,
+          dv: p.dv,
+          dhx: p.dhx,
+          dhy: p.dhy,
+          governing: gov,
+          xDir: { P: p.P, H: p.Hx, M: p.My, dv: p.dv, dh: p.dhx },
+          yDir: { P: p.P, H: p.Hy, M: p.Mx, dv: p.dv, dh: p.dhy },
           chang: chang,
           section: section,
           pileHead: pileHead,
@@ -204,7 +199,7 @@ window.PileFoundation.calc.design = (function () {
         pushUnique(flags, f);
       });
       if (isL2(lc.type)) flags.push("L2 は許容支持力・許容応力度の対象外");
-      const dh_m = Math.hypot(Number(dispX.dh) || 0, Number(dispY.dh) || 0);
+      const dh_m = Number(group.dh) || 0;
       const dh_mm = dh_m * 1000;
       const seismic = isSeismic(lc.type) || isL2(lc.type);
       const allow_mm = seismic
@@ -226,7 +221,19 @@ window.PileFoundation.calc.design = (function () {
         springs: springs,
         dispX: dispX,
         dispY: dispY,
-        displacement: { dh_m: dh_m, dh_mm: dh_mm, allow_mm: allow_mm, ok: dispOk },
+        group: group,
+        displacement: {
+          dh_m: dh_m,
+          dh_mm: dh_mm,
+          uz_mm: (Number(group.uz) || 0) * 1000,
+          ux_mm: (Number(group.ux) || 0) * 1000,
+          uy_mm: (Number(group.uy) || 0) * 1000,
+          rx: group.rx,
+          ry: group.ry,
+          rz: group.rz,
+          allow_mm: allow_mm,
+          ok: dispOk,
+        },
         piles: piles,
         flags: flags,
       };

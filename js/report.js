@@ -263,7 +263,7 @@ window.PileFoundation.report = (function () {
   function summarySection(result) {
     const S = window.PileFoundation.calc.summary;
     if (!S) return "";
-    const sum = S.evaluate(result);
+    const sum = S.listing ? S.listing(result) : S.evaluate(result);
     const parts = [];
     parts.push("<section>");
     parts.push("  <h2>総括</h2>");
@@ -294,6 +294,34 @@ window.PileFoundation.report = (function () {
         badge(sum.layout.edge) +
         "</span></p>"
     );
+    if (sum.rows && sum.rows.length) {
+      const f = F();
+      parts.push("  <h3>基礎杭計算結果一覧</h3>");
+      parts.push('<p class="note">変位法は剛体フーチング 6 自由度（δx, δy, δz, θx, θy, θz）。P は両方向の回転を同時に考慮。</p>');
+      parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
+      parts.push(
+        "<th>ケース</th><th>V</th><th>Hx</th><th>Hy</th><th>δx [mm]</th><th>δy [mm]</th><th>δf [mm]</th><th>Pmax</th><th>Pmax+Pn</th><th>Ra</th><th>Pmin</th><th>Pta</th><th>判定</th>"
+      );
+      parts.push("</tr></thead><tbody>");
+      sum.rows.forEach(function (row) {
+        parts.push("<tr>");
+        parts.push("<td>" + escapeHtml(row.name) + "</td>");
+        parts.push('<td class="num">' + f.num(row.V, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(row.Hx, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(row.Hy, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(row.ux_mm, 2) + "</td>");
+        parts.push('<td class="num">' + f.num(row.uy_mm, 2) + "</td>");
+        parts.push('<td class="num">' + f.num(row.df_mm, 2) + "</td>");
+        parts.push('<td class="num">' + f.num(row.Pmax, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(row.PmaxPn, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(row.ra, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(row.Pmin, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(row.pta, 1) + "</td>");
+        parts.push("<td>" + badge(row.ok) + "</td>");
+        parts.push("</tr>");
+      });
+      parts.push("</tbody></table></div>");
+    }
     parts.push("</section>");
     return parts.join("");
   }

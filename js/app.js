@@ -699,14 +699,16 @@
     }
     parts.push("</div>");
 
-    const sum = PF.calc.summary ? PF.calc.summary.evaluate(result) : null;
+    const sum = PF.calc.summary
+      ? (PF.calc.summary.listing ? PF.calc.summary.listing(result) : PF.calc.summary.evaluate(result))
+      : null;
     if (sum) {
       parts.push('<div class="panel">');
       parts.push("<h2>総括</h2>");
       parts.push(
         '<p class="result-kv">全体判定 ' +
           badge(sum.ok) +
-          "　（— は対象外。配置警告も判定に含む）</p>"
+          "　（— は対象外。配置警告も判定に含む。変位法は 6 自由度）</p>"
       );
       parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
       parts.push(
@@ -725,6 +727,33 @@
         parts.push("</tr>");
       });
       parts.push("</tbody></table></div>");
+      if (sum.rows && sum.rows.length) {
+        parts.push("  <h3>基礎杭計算結果一覧</h3>");
+        parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
+        parts.push(
+          "<th>ケース</th><th>V</th><th>Hx</th><th>Hy</th><th>δx [mm]</th><th>δy [mm]</th><th>δf [mm]</th><th>許容</th><th>Pmax</th><th>Pmax+Pn</th><th>Ra</th><th>Pmin</th><th>Pta</th><th>判定</th>"
+        );
+        parts.push("</tr></thead><tbody>");
+        sum.rows.forEach(function (row) {
+          parts.push("<tr>");
+          parts.push("<td>" + escapeHtml(row.name) + "</td>");
+          parts.push('<td class="num">' + F.num(row.V, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.Hx, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.Hy, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.ux_mm, 2) + "</td>");
+          parts.push('<td class="num">' + F.num(row.uy_mm, 2) + "</td>");
+          parts.push('<td class="num">' + F.num(row.df_mm, 2) + "</td>");
+          parts.push('<td class="num">' + F.num(row.allow_mm, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.Pmax, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.PmaxPn, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.ra, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.Pmin, 1) + "</td>");
+          parts.push('<td class="num">' + F.num(row.pta, 1) + "</td>");
+          parts.push("<td>" + badge(row.ok) + "</td>");
+          parts.push("</tr>");
+        });
+        parts.push("</tbody></table></div>");
+      }
       parts.push('<p class="result-kv">');
       parts.push("<span>間隔 " + badge(sum.layout.spacing) + "</span>");
       parts.push("<span>根入れ " + badge(sum.layout.embedment) + "</span>");
@@ -772,22 +801,43 @@
             " m</span></p>"
         );
       }
-      parts.push(
-        '<p class="result-kv"><span>δv = ' +
-          mm(c.dispX.dv) +
-          " mm</span><span>δh,x = " +
-          mm(c.dispX.dh) +
-          " mm</span><span>αx = " +
-          F.num(c.dispX.rotation, 6) +
-          " rad</span></p>"
-      );
-      parts.push(
-        '<p class="result-kv"><span>δh,y = ' +
-          mm(c.dispY.dh) +
-          " mm</span><span>αy = " +
-          F.num(c.dispY.rotation, 6) +
-          " rad</span></p>"
-      );
+      if (c.displacement) {
+        parts.push(
+          '<p class="result-kv"><span>δx = ' +
+            F.num(c.displacement.ux_mm, 2) +
+            " mm</span><span>δy = " +
+            F.num(c.displacement.uy_mm, 2) +
+            " mm</span><span>δz = " +
+            F.num(c.displacement.uz_mm, 2) +
+            " mm</span></p>"
+        );
+        parts.push(
+          '<p class="result-kv"><span>θx = ' +
+            F.num(c.displacement.rx, 6) +
+            " rad</span><span>θy = " +
+            F.num(c.displacement.ry, 6) +
+            " rad</span><span>θz = " +
+            F.num(c.displacement.rz, 6) +
+            " rad</span></p>"
+        );
+      } else {
+        parts.push(
+          '<p class="result-kv"><span>δv = ' +
+            mm(c.dispX.dv) +
+            " mm</span><span>δh,x = " +
+            mm(c.dispX.dh) +
+            " mm</span><span>αx = " +
+            F.num(c.dispX.rotation, 6) +
+            " rad</span></p>"
+        );
+        parts.push(
+          '<p class="result-kv"><span>δh,y = ' +
+            mm(c.dispY.dh) +
+            " mm</span><span>αy = " +
+            F.num(c.dispY.rotation, 6) +
+            " rad</span></p>"
+        );
+      }
       if (c.displacement) {
         parts.push(
           '<p class="result-kv"><span>δf = ' +
@@ -800,10 +850,12 @@
         );
       }
       parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
-      parts.push("<th>杭</th><th>支配</th><th>P [kN]</th><th>P+Pn [kN]</th><th>H [kN]</th><th>M [kNm]</th><th>δv [mm]</th><th>軸力</th>");
+      parts.push(
+        "<th>杭</th><th>P [kN]</th><th>P+Pn [kN]</th><th>Hx</th><th>Hy</th><th>H</th><th>Mx</th><th>My</th><th>M</th><th>δv [mm]</th><th>軸力</th>"
+      );
       parts.push("</tr></thead><tbody>");
       c.piles.forEach(function (p) {
-        const dv = p.governing === "y" ? p.yDir.dv : p.xDir.dv;
+        const dv = p.dv != null ? p.dv : p.xDir ? p.xDir.dv : 0;
         const sel = viewCaseId === lc.id && viewPileId === p.id ? " is-selected" : "";
         parts.push(
           '<tr class="pick-row' +
@@ -815,11 +867,14 @@
             '">'
         );
         parts.push("<td>" + escapeHtml(p.id) + "</td>");
-        parts.push("<td>" + escapeHtml(p.governing) + "</td>");
         const pn = b.nsfApplied && p.P >= 0 ? Number(b.pn) || 0 : 0;
         parts.push('<td class="num">' + F.num(p.P, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.P + pn, 1) + "</td>");
+        parts.push('<td class="num">' + F.num(p.Hx, 1) + "</td>");
+        parts.push('<td class="num">' + F.num(p.Hy, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.H, 1) + "</td>");
+        parts.push('<td class="num">' + F.num(p.Mx, 1) + "</td>");
+        parts.push('<td class="num">' + F.num(p.My, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.M, 1) + "</td>");
         parts.push('<td class="num">' + mm(dv) + "</td>");
         parts.push("<td>" + badge(axialOk(b, p.P)) + "</td>");

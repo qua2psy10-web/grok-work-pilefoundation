@@ -456,6 +456,63 @@ const tilted = PF.calc.displacement.solveCase({
 assert("inclination flag", Array.isArray(tilted.flags) && tilted.flags.indexOf("斜杭は鉛直として処理（傾斜は未対応）") !== -1);
 assert("inclination still vertical", approx(tilted.piles[0].P, 3000, 1e-4));
 
+const g1 = PF.calc.displacement.solveGroup({
+  nodes: nodes1,
+  kv: kv,
+  springs: spr,
+  V: 3000,
+  Hx: 400,
+  Hy: 0,
+  Mx: 0,
+  My: 200,
+});
+assert("6dof 1pile P=V", approx(g1.piles[0].P, 3000, 1e-4));
+assert("6dof 1pile Hx", approx(g1.piles[0].Hx, 400, 1e-3));
+assert("6dof 1pile matches 3x3 ux", approx(g1.ux, one.dh, 1e-6));
+assert("6dof 1pile rz pinned", approx(g1.rz, 0, 1e-9));
+
+const g2 = PF.calc.displacement.solveGroup({
+  nodes: twoNodes,
+  kv: kv,
+  springs: spr,
+  V: 0,
+  Hx: 0,
+  Hy: 0,
+  Mx: 0,
+  My: 3000,
+});
+assert("6dof couple ΣP", approx(g2.piles[0].P + g2.piles[1].P, 0, 0.1));
+assert(
+  "6dof My eq",
+  approx(
+    g2.piles[0].P * g2.piles[0].x + g2.piles[0].My +
+      g2.piles[1].P * g2.piles[1].x + g2.piles[1].My,
+    3000,
+    1
+  )
+);
+
+const sq = [
+  { id: "a", x: -1, y: -1 },
+  { id: "b", x: 1, y: -1 },
+  { id: "c", x: -1, y: 1 },
+  { id: "d", x: 1, y: 1 },
+];
+const both = PF.calc.displacement.solveGroup({
+  nodes: sq,
+  kv: kv,
+  springs: spr,
+  V: 4000,
+  Hx: 0,
+  Hy: 0,
+  Mx: 800,
+  My: 800,
+});
+const pD = both.piles.filter(function (p) { return p.id === "d"; })[0];
+const pA = both.piles.filter(function (p) { return p.id === "a"; })[0];
+assert("6dof biaxial Pmax at +x+y", pD.P > pA.P + 1);
+assert("6dof ΣP = V", approx(both.piles.reduce(function (s, p) { return s + p.P; }, 0), 4000, 0.2));
+
 const H = 400;
 const Mhead = 200;
 const ch = PF.calc.chang.profile({
@@ -565,6 +622,11 @@ assert("design has Ra on permanent", out.cases[0].bearing.raApplicable === true)
 assert("design L2 no Ra", out.cases[1].bearing.raApplicable === false);
 assert("design piles 9", out.nodes.length === 9);
 assert("spacing 3/1.2 ok", out.spacing.ok === true);
+assert("design 6dof", out.cases[0].group && out.cases[0].group.dof === 6);
+const listed = PF.calc.summary.listing(out);
+assert("listing rows", listed.rows && listed.rows.length === out.cases.length);
+assert("listing has Pmax", Number.isFinite(listed.rows[0].Pmax));
+assert("listing has df", Number.isFinite(listed.rows[0].df_mm));
 
 const tight = PF.calc.spacing.check({ spacingX_m: 2, spacingY_m: 2, diameter_m: 1.2 });
 assert("spacing 2.5D warn", tight.ok === false);
