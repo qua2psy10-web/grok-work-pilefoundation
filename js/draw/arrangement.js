@@ -212,8 +212,23 @@ window.PileFoundation.draw.arrangement = (function () {
       const cx = sx(p.x);
       const cy = sy(p.y);
       const selected = selectedId && p.id === selectedId;
+      let pr = r;
+      if (Number.isFinite(Number(p.diameter_m)) && Number(p.diameter_m) > 0 && Number.isFinite(D) && D > 0) {
+        pr = Math.max(5, Math.min((Number(p.diameter_m) / 2) * scale, 18));
+      }
+      const theta = Number(p.inclination_deg) || 0;
+      if (!dashed && Math.abs(theta) > 1e-6) {
+        const az = ((Number(p.azim_deg) || 0) * Math.PI) / 180;
+        const len = pr + 10;
+        ctx.beginPath();
+        ctx.strokeStyle = selected ? "#8a3d12" : "#c45c26";
+        ctx.lineWidth = 1.6;
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(az) * len, cy - Math.sin(az) * len);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.arc(cx, cy, pr, 0, Math.PI * 2);
       if (dashed) {
         ctx.save();
         ctx.setLineDash([4, 3]);
@@ -233,7 +248,7 @@ window.PileFoundation.draw.arrangement = (function () {
         ctx.font = FONT_SM;
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillText(p.id, cx, cy + r + 2);
+        ctx.fillText(p.id, cx, cy + pr + 2);
       }
     }
 

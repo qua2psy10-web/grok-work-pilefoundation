@@ -444,7 +444,7 @@ try {
 }
 assert("solve3 singular throws", singular);
 
-const tilted = PF.calc.displacement.solveCase({
+const tilted3 = PF.calc.displacement.solveCase({
   nodes: nodes1,
   kv: kv,
   springs: spr,
@@ -453,8 +453,65 @@ const tilted = PF.calc.displacement.solveCase({
   M: 0,
   inclination_deg: 10,
 });
-assert("inclination flag", Array.isArray(tilted.flags) && tilted.flags.indexOf("斜杭は鉛直として処理（傾斜は未対応）") !== -1);
-assert("inclination still vertical", approx(tilted.piles[0].P, 3000, 1e-4));
+assert("3x3 inclination still flagged", Array.isArray(tilted3.flags) && tilted3.flags.indexOf("斜杭は鉛直として処理（傾斜は未対応）") !== -1);
+
+const gInc = PF.calc.displacement.solveGroup({
+  nodes: nodes1,
+  kv: kv,
+  springs: spr,
+  V: 3000,
+  Hx: 0,
+  Hy: 0,
+  Mx: 0,
+  My: 0,
+  inclination_deg: 30,
+  azim_deg: 0,
+});
+const c30 = Math.cos((30 * Math.PI) / 180);
+assert("6dof incline P = V cosθ", approx(gInc.piles[0].P, 3000 * c30, 1e-3), String(gInc.piles[0].P));
+assert("6dof incline ΣFz = V", approx(gInc.piles[0].Fz, 3000, 1e-3), String(gInc.piles[0].Fz));
+assert("6dof incline ΣFx = 0", approx(gInc.piles[0].Hx, 0, 1e-3), String(gInc.piles[0].Hx));
+assert(
+  "6dof incline not untreated",
+  !(gInc.flags || []).some(function (f) { return String(f).indexOf("未対応") !== -1; })
+);
+
+const gVert0 = PF.calc.displacement.solveGroup({
+  nodes: twoNodes,
+  kv: kv,
+  springs: spr,
+  V: 4000,
+  Hx: 0,
+  Hy: 0,
+  Mx: 0,
+  My: 0,
+});
+const gInc0 = PF.calc.displacement.solveGroup({
+  nodes: twoNodes,
+  kv: kv,
+  springs: spr,
+  V: 4000,
+  Hx: 0,
+  Hy: 0,
+  Mx: 0,
+  My: 0,
+  inclination_deg: 0,
+});
+assert("θ=0 matches vertical P0", approx(gInc0.piles[0].P, gVert0.piles[0].P, 1e-8));
+assert("θ=0 matches vertical uz", approx(gInc0.uz, gVert0.uz, 1e-10));
+
+const gKv2 = PF.calc.displacement.solveGroup({
+  nodes: [{ id: "a", x: 0, y: 0, kv: kv * 2 }],
+  kv: kv,
+  springs: spr,
+  V: 3000,
+  Hx: 400,
+  Hy: 0,
+  Mx: 0,
+  My: 0,
+});
+assert("per-pile kv still P=V", approx(gKv2.piles[0].P, 3000, 1e-4));
+assert("per-pile kv halves uz", approx(gKv2.uz, 3000 / (kv * 2), 1e-8), String(gKv2.uz));
 
 const g1 = PF.calc.displacement.solveGroup({
   nodes: nodes1,
@@ -768,6 +825,93 @@ assert("kui2 PHC milk", kui2run.project.pileSpec.pileType === "phc" && kui2run.p
 const kui2perm = kui2run.cases.filter(function (c) { return c.loadCase.type === "permanent"; })[0];
 assert("kui2 Ra finite", kui2perm && Number.isFinite(kui2perm.bearing.ra));
 assert("kui2 head above GL", kui2run.project.footing.depthGL_m < 0);
+
+const skin0 = PF.calc.soil.skinSegments(builtLayers, 2, 18, 1.2, 0);
+const skin60 = PF.calc.soil.skinSegments(builtLayers, 2, 18, 1.2, 60);
+const along0 = skin0.reduce(function (s, x) { return s + x.length_m; }, 0);
+const along60 = skin60.reduce(function (s, x) { return s + x.length_m; }, 0);
+const l2_0 = skin0.filter(function (s) { return s.layerId === "L2"; })[0];
+const l2_60 = skin60.filter(function (s) { return s.layerId === "L2"; })[0];
+assert("skin along θ=0 is L-D", approx(along0, 16.8, 1e-9), String(along0));
+assert("skin along θ=60 is L-D", approx(along60, 16.8, 1e-9), String(along60));
+assert("skin L2 θ=0 vertical 8m", l2_0 && approx(l2_0.length_m, 8, 1e-9));
+assert("skin L2 θ=60 along 16m", l2_60 && approx(l2_60.length_m, 16, 1e-9), String(l2_60 && l2_60.length_m));
+
+const bInc = PF.calc.bearing.calculate({
+  spec: valid.pileSpec,
+  footing: valid.footing,
+  layers: builtLayers,
+  loadType: "permanent",
+  deByLayerId: {},
+  gwl_m: 2,
+  inclination_deg: 60,
+});
+assert("inclined tip shallower", approx(bInc.tipDepth_m, 2 + 18 * 0.5, 1e-9), String(bInc.tipDepth_m));
+assert("inclined θ=0 kv same as cip", approx(
+  PF.calc.bearing.calculate({
+    spec: valid.pileSpec,
+    footing: valid.footing,
+    layers: builtLayers,
+    loadType: "permanent",
+    deByLayerId: {},
+    gwl_m: 2,
+    inclination_deg: 0,
+  }).kv,
+  cip.kv,
+  1e-9
+));
+
+const ovProj = JSON.parse(JSON.stringify(valid));
+ovProj.arrangement.rows = 1;
+ovProj.arrangement.cols = 2;
+ovProj.arrangement.spacingX_m = 4;
+ovProj.arrangement.spacingY_m = 4;
+ovProj.arrangement.specOverrides = { r0c1: { length_m: 12 } };
+ovProj.loadCases = [{ id: "P", name: "常時", type: "permanent", V_kN: 4000, Hx_kN: 0, Hy_kN: 0, Mx_kNm: 0, My_kNm: 0 }];
+const ovNorm = project.normalize(ovProj);
+assert("specOverride length kept", ovNorm.arrangement.specOverrides.r0c1.length_m === 12);
+const ovRun = PF.calc.design.run(ovProj);
+const ovLong = ovRun.cases[0].piles.filter(function (p) { return p.id === "r0c0"; })[0];
+const ovShort = ovRun.cases[0].piles.filter(function (p) { return p.id === "r0c1"; })[0];
+assert("override short length", ovShort && approx(ovShort.length_m, 12, 1e-9));
+assert("default length kept", ovLong && approx(ovLong.length_m, 18, 1e-9));
+const Ap = Math.PI / 4 * 1.2 * 1.2;
+const E = 2.5e7;
+const a18 = PF.tables.kvCoeff.a("cast_in_place_rc", 18, 1.2);
+const a12 = PF.tables.kvCoeff.a("cast_in_place_rc", 12, 1.2);
+assert("long pile Kv from L=18", approx(ovLong.kv, a18 * Ap * E / 18, 1e-6));
+assert("short pile Kv from L=12", approx(ovShort.kv, a12 * Ap * E / 12, 1e-6), String(ovShort.kv));
+assert("Kv differs by length", Math.abs(ovShort.kv - ovLong.kv) > 1);
+assert("override ΣP = V", approx(ovLong.P + ovShort.P, 4000, 0.2));
+
+const batProj = JSON.parse(JSON.stringify(valid));
+batProj.arrangement.rows = 1;
+batProj.arrangement.cols = 2;
+batProj.arrangement.spacingX_m = 4;
+batProj.arrangement.spacingY_m = 4;
+batProj.arrangement.inclination_deg = 10;
+batProj.arrangement.inclination_dir = "outward-x";
+batProj.loadCases = [{ id: "P", name: "常時", type: "permanent", V_kN: 4000, Hx_kN: 0, Hy_kN: 0, Mx_kNm: 0, My_kNm: 0 }];
+const batRun = PF.calc.design.run(batProj);
+const batL = batRun.cases[0].piles.filter(function (p) { return p.id === "r0c0"; })[0];
+const batR = batRun.cases[0].piles.filter(function (p) { return p.id === "r0c1"; })[0];
+assert("outward -X azim", batL && approx(batL.azim_deg, 180, 1e-9), String(batL && batL.azim_deg));
+assert("outward +X azim", batR && approx(batR.azim_deg, 0, 1e-9));
+assert("outward both 10°", approx(batL.inclination_deg, 10, 1e-9) && approx(batR.inclination_deg, 10, 1e-9));
+assert("outward ΣFz = V", approx(batL.Fz + batR.Fz, 4000, 0.2), String(batL.Fz + batR.Fz));
+assert(
+  "design incline not untreated",
+  !(batRun.cases[0].flags || []).some(function (f) { return String(f).indexOf("未対応") !== -1; })
+);
+
+const inst = PF.calc.arrangement.instance(
+  { id: "r0c0", x: -2, y: 0 },
+  { length_m: 18, diameter_m: 1.2 },
+  { inclination_deg: 8, inclination_dir: "outward-x", specOverrides: { r0c0: { diameter_m: 1.0 } } }
+);
+assert("instance D override", approx(inst.diameter_m, 1.0, 1e-12));
+assert("instance L default", approx(inst.length_m, 18, 1e-12));
+assert("instance outward azim", approx(inst.azim_deg, 180, 1e-12));
 
 if (failed) {
   console.error(failed + " failed");

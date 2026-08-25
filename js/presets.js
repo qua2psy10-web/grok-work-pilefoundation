@@ -31,7 +31,7 @@ window.PileFoundation.presets = (function () {
   }
 
   function arrangementCip1() {
-    return { rows: 3, cols: 3, spacingX_m: 3, spacingY_m: 3, inclination_deg: 0, omittedIds: [] };
+    return { rows: 3, cols: 3, spacingX_m: 3, spacingY_m: 3, inclination_deg: 0, inclination_dir: "x", omittedIds: [] };
   }
 
   function loadsCip1() {
@@ -140,7 +140,7 @@ window.PileFoundation.presets = (function () {
           dispAllowSeismic_mm: 15,
         },
         footing: { Lx_m: 11.4, Ly_m: 8.4, thickness_m: 2, depthGL_m: 0, embedment_m: 2.5 },
-        arrangement: { rows: 3, cols: 4, spacingX_m: 3, spacingY_m: 3, inclination_deg: 0, omittedIds: [] },
+        arrangement: { rows: 3, cols: 4, spacingX_m: 3, spacingY_m: 3, inclination_deg: 0, inclination_dir: "x", omittedIds: [] },
         loadCases: [
           { id: "C1", name: "常時", type: "permanent", V_kN: 17019.8, Hx_kN: 0, Hy_kN: 0, Mx_kNm: 0, My_kNm: 0 },
           { id: "C2", name: "地震時Y", type: "seismic_l1", V_kN: 16627.4, Hx_kN: 196.2, Hy_kN: 3538.3, Mx_kNm: 33137.2, My_kNm: 3667.9 },
@@ -188,7 +188,7 @@ window.PileFoundation.presets = (function () {
           dispAllowSeismic_mm: 15,
         },
         footing: { Lx_m: 10, Ly_m: 8, thickness_m: 2, depthGL_m: -2.7, embedment_m: 0 },
-        arrangement: { rows: 4, cols: 5, spacingX_m: 2, spacingY_m: 2, inclination_deg: 0, omittedIds: [] },
+        arrangement: { rows: 4, cols: 5, spacingX_m: 2, spacingY_m: 2, inclination_deg: 0, inclination_dir: "x", omittedIds: [] },
         loadCases: [
           { id: "C1", name: "常時", type: "permanent", V_kN: 16475.8, Hx_kN: 0, Hy_kN: 1176.8, Mx_kNm: 3432.4, My_kNm: 0 },
           { id: "C2", name: "地震時", type: "seismic_l1", V_kN: 12749.1, Hx_kN: 0, Hy_kN: 3236.3, Mx_kNm: 14906.6, My_kNm: 0 },

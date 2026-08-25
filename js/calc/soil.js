@@ -63,7 +63,13 @@ window.PileFoundation.calc.soil = (function () {
     };
   }
 
-  function nsfSegments(layers, headDepth, length, D) {
+  function cosInclination(deg) {
+    const th = ((Number(deg) || 0) * Math.PI) / 180;
+    const c = Math.cos(th);
+    return c > 1e-6 ? c : 1e-6;
+  }
+
+  function nsfSegments(layers, headDepth, length, D, inclination_deg) {
     let neutral = null;
     let neutralId = null;
     (layers || []).forEach(function (layer) {
@@ -75,8 +81,9 @@ window.PileFoundation.calc.soil = (function () {
     if (neutral == null) {
       return { applied: false, neutral_m: null, neutralId: null, segments: [] };
     }
+    const c = cosInclination(inclination_deg);
     const skinTop = headDepth;
-    const skinBottom = headDepth + length - D;
+    const skinBottom = headDepth + (length - D) * c;
     const nsfBottom = Math.min(skinBottom, neutral);
     const segs = [];
     if (nsfBottom > skinTop) {
@@ -88,7 +95,7 @@ window.PileFoundation.calc.soil = (function () {
             soilType: layer.soilType,
             nValue: layer.nValue,
             cohesion_kNm2: layer.cohesion_kNm2,
-            length_m: hit.length,
+            length_m: hit.length / c,
             overlapTop: hit.top,
             overlapBottom: hit.bottom,
           });
@@ -103,9 +110,10 @@ window.PileFoundation.calc.soil = (function () {
     };
   }
 
-  function skinSegments(layers, headDepth, length, D) {
+  function skinSegments(layers, headDepth, length, D, inclination_deg) {
+    const c = cosInclination(inclination_deg);
     const skinTop = headDepth;
-    const skinBottom = headDepth + length - D;
+    const skinBottom = headDepth + (length - D) * c;
     const segs = [];
     (layers || []).forEach(function (layer) {
       const hit = overlap(skinTop, skinBottom, layer.depthTop, layer.depthBottom);
@@ -115,7 +123,7 @@ window.PileFoundation.calc.soil = (function () {
           soilType: layer.soilType,
           nValue: layer.nValue,
           cohesion_kNm2: layer.cohesion_kNm2,
-          length_m: hit.length,
+          length_m: hit.length / c,
           overlapTop: hit.top,
           overlapBottom: hit.bottom,
         });
@@ -128,14 +136,15 @@ window.PileFoundation.calc.soil = (function () {
     const area = opts.area_m2;
     const length = opts.length_m;
     const head = opts.headDepth_m;
-    const tip = head + length;
+    const c = cosInclination(opts.inclination_deg);
+    const tip = head + length * c;
     const gwl = opts.gwl_m;
     const gamma = opts.gamma_kNm3;
     const gammaW = opts.gammaW;
     const above = overlap(head, tip, -Infinity, gwl);
     const sub = overlap(head, tip, gwl, Infinity);
-    const LAbove = Math.max(0, above.length);
-    const LSub = Math.max(0, sub.length);
+    const LAbove = Math.max(0, above.length) / c;
+    const LSub = Math.max(0, sub.length) / c;
     return gamma * area * LAbove + (gamma - gammaW) * area * LSub;
   }
 
@@ -163,6 +172,7 @@ window.PileFoundation.calc.soil = (function () {
     buildLayers: buildLayers,
     weightedN: weightedN,
     tipAverageN: tipAverageN,
+    cosInclination: cosInclination,
     nsfSegments: nsfSegments,
     skinSegments: skinSegments,
     effectivePileWeight: effectivePileWeight,

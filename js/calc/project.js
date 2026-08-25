@@ -23,6 +23,31 @@ window.PileFoundation.calc.project = (function () {
     }
   }
 
+  const INCL_DIRS = { x: true, "-x": true, y: true, "-y": true, "outward-x": true, "outward-y": true };
+
+  function normalizeInclDir(dir) {
+    const s = dir == null || dir === "" ? "x" : String(dir);
+    return INCL_DIRS[s] ? s : "x";
+  }
+
+  function normalizeOverrides(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object") return out;
+    Object.keys(raw).forEach(function (id) {
+      const o = raw[id];
+      if (!o || typeof o !== "object") return;
+      const rec = {};
+      if (o.length_m != null && Number(o.length_m) > 0) rec.length_m = Number(o.length_m);
+      if (o.diameter_m != null && Number(o.diameter_m) > 0) rec.diameter_m = Number(o.diameter_m);
+      if (o.inclination_deg != null && Number.isFinite(Number(o.inclination_deg))) {
+        rec.inclination_deg = Number(o.inclination_deg);
+      }
+      if (o.azim_deg != null && Number.isFinite(Number(o.azim_deg))) rec.azim_deg = Number(o.azim_deg);
+      if (Object.keys(rec).length) out[id] = rec;
+    });
+    return out;
+  }
+
   function normalize(raw) {
     if (!raw || typeof raw !== "object") throw new Error("案件データがありません");
     const version = raw.version == null ? 1 : raw.version;
@@ -133,8 +158,9 @@ window.PileFoundation.calc.project = (function () {
         spacingX_m: Number(arr.spacingX_m),
         spacingY_m: Number(arr.spacingY_m),
         inclination_deg: Number(arr.inclination_deg) || 0,
+        inclination_dir: normalizeInclDir(arr.inclination_dir),
         omittedIds: Array.isArray(arr.omittedIds) ? arr.omittedIds.slice() : [],
-        specOverrides: arr.specOverrides || {},
+        specOverrides: normalizeOverrides(arr.specOverrides),
       },
       loadCases: loadCases.map(function (lc, i) {
         return {

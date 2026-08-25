@@ -37,7 +37,9 @@ window.PileFoundation.calc.bearing = (function () {
     const D = Number(spec.diameter_m);
     const L = Number(spec.length_m);
     const head = Number(footing.depthGL_m);
-    const tip = head + L;
+    const inclination_deg = opts.inclination_deg != null ? Number(opts.inclination_deg) : 0;
+    const cosI = soil.cosInclination ? soil.cosInclination(inclination_deg) : Math.cos((inclination_deg * Math.PI) / 180);
+    const tip = head + L * cosI;
 
     const nTipResult = soil.tipAverageN(layers, tip, D);
     const tipLayer = layerAtTip(layers, tip);
@@ -63,7 +65,7 @@ window.PileFoundation.calc.bearing = (function () {
     const qd = qdLookup.qd;
     const qp = spec.bearingType === "friction" ? 0 : qd * ap;
 
-    const segs = soil.skinSegments(layers, head, L, D);
+    const segs = soil.skinSegments(layers, head, L, D, inclination_deg);
     const U = Math.PI * D;
     const skinBreakdown = [];
     let qs = 0;
@@ -90,7 +92,7 @@ window.PileFoundation.calc.bearing = (function () {
 
     const ru = qp + qs;
 
-    const nsfInfo = soil.nsfSegments(layers, head, L, D);
+    const nsfInfo = soil.nsfSegments(layers, head, L, D, inclination_deg);
     const nsfBreakdown = [];
     let pn = 0;
     nsfInfo.segments.forEach(function (seg) {
@@ -131,6 +133,7 @@ window.PileFoundation.calc.bearing = (function () {
       gwl_m: gwl_m,
       gamma_kNm3: gamma,
       gammaW: tables.materials.GAMMA_W,
+      inclination_deg: inclination_deg,
     });
 
     const nPush = tables.safetyFactors.pushN(loadType, tableOverrides.safetyFactors);
@@ -195,6 +198,8 @@ window.PileFoundation.calc.bearing = (function () {
       skinBreakdown: skinBreakdown,
       flags: flags,
       applicableQd: Boolean(qdLookup.applicable),
+      inclination_deg: inclination_deg,
+      tipDepth_m: tip,
     };
   }
 

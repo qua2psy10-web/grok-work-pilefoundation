@@ -245,6 +245,103 @@
     }).filter(Boolean);
   }
 
+  function readPileOverrides() {
+    const body = $("pileOverrideBody");
+    if (!body) return {};
+    const out = {};
+    body.querySelectorAll("tr").forEach(function (tr) {
+      const id = tr.getAttribute("data-id");
+      if (!id) return;
+      const rec = {};
+      function val(cls) {
+        const el = tr.querySelector("." + cls);
+        return el ? parseNum(el.value, true) : null;
+      }
+      const L = val("po-L");
+      const D = val("po-D");
+      const th = val("po-th");
+      const az = val("po-az");
+      if (L != null && L > 0) rec.length_m = L;
+      if (D != null && D > 0) rec.diameter_m = D;
+      if (th != null && Number.isFinite(th)) rec.inclination_deg = th;
+      if (az != null && Number.isFinite(az)) rec.azim_deg = az;
+      if (Object.keys(rec).length) out[id] = rec;
+    });
+    return out;
+  }
+
+  function fillPileOverrideTable(project) {
+    const body = $("pileOverrideBody");
+    if (!body || !PF.calc || !PF.calc.arrangement) return;
+    const spec = (project && project.pileSpec) || {};
+    const arr = (project && project.arrangement) || {};
+    const nodes = PF.calc.arrangement.nodes(
+      arr.rows,
+      arr.cols,
+      arr.spacingX_m,
+      arr.spacingY_m,
+      arr.omittedIds
+    );
+    const ov = arr.specOverrides || {};
+    const arrDef = Object.assign({}, arr, { specOverrides: {} });
+    body.innerHTML = "";
+    nodes.forEach(function (node) {
+      const def = PF.calc.arrangement.instance(node, spec, arrDef);
+      const o = ov[node.id] || {};
+      const tr = document.createElement("tr");
+      tr.setAttribute("data-id", node.id);
+      function cell(cls, val, ph, step) {
+        const show = val != null && Number.isFinite(Number(val)) ? val : "";
+        return (
+          '<td><input type="number" class="' +
+          cls +
+          '" value="' +
+          show +
+          '" placeholder="' +
+          ph +
+          '" step="' +
+          step +
+          '" /></td>'
+        );
+      }
+      tr.innerHTML =
+        "<td>" +
+        escapeHtml(node.id) +
+        "</td>" +
+        '<td class="num">' +
+        PF.format.num(node.x, 2) +
+        "</td>" +
+        '<td class="num">' +
+        PF.format.num(node.y, 2) +
+        "</td>" +
+        cell("po-L", o.length_m, def.length_m, 0.1) +
+        cell("po-D", o.diameter_m, def.diameter_m, 0.05) +
+        cell("po-th", o.inclination_deg, def.inclination_deg, 0.5) +
+        cell("po-az", o.azim_deg, def.azim_deg, 5);
+      body.appendChild(tr);
+    });
+  }
+
+  function refreshPileOverrideTable() {
+    const keep = readPileOverrides();
+    fillPileOverrideTable({
+      pileSpec: {
+        length_m: numId("length"),
+        diameter_m: numId("diameter"),
+      },
+      arrangement: {
+        rows: numId("rows"),
+        cols: numId("cols"),
+        spacingX_m: numId("spacingX"),
+        spacingY_m: numId("spacingY"),
+        inclination_deg: numId("inclination"),
+        inclination_dir: $("inclinationDir") ? $("inclinationDir").value : "x",
+        omittedIds: readOmittedIds(),
+        specOverrides: keep,
+      },
+    });
+  }
+
   function textId(id) {
     const el = $(id);
     return el ? String(el.value || "") : "";
@@ -305,7 +402,9 @@
         spacingX_m: numId("spacingX"),
         spacingY_m: numId("spacingY"),
         inclination_deg: numId("inclination"),
+        inclination_dir: $("inclinationDir") ? $("inclinationDir").value : "x",
         omittedIds: readOmittedIds(),
+        specOverrides: readPileOverrides(),
       },
       loadCases: readLoadCases(),
       tableOverrides: readTableOverrides(),
@@ -573,7 +672,9 @@
     setVal("spacingX", arr.spacingX_m);
     setVal("spacingY", arr.spacingY_m);
     setVal("inclination", arr.inclination_deg);
+    if ($("inclinationDir")) setVal("inclinationDir", arr.inclination_dir || "x");
     setVal("omittedIds", (arr.omittedIds || []).join(", "));
+    fillPileOverrideTable(p);
 
     const loadBody = $("loadBody");
     loadBody.innerHTML = "";
@@ -851,7 +952,7 @@
       }
       parts.push('<div class="table-wrap"><table class="data-table"><thead><tr>');
       parts.push(
-        "<th>杭</th><th>P [kN]</th><th>P+Pn [kN]</th><th>Hx</th><th>Hy</th><th>H</th><th>Mx</th><th>My</th><th>M</th><th>δv [mm]</th><th>軸力</th>"
+        "<th>杭</th><th>L [m]</th><th>傾斜</th><th>P [kN]</th><th>P+Pn [kN]</th><th>Hx</th><th>Hy</th><th>H</th><th>Mx</th><th>My</th><th>M</th><th>δv [mm]</th><th>軸力</th>"
       );
       parts.push("</tr></thead><tbody>");
       c.piles.forEach(function (p) {
@@ -867,7 +968,15 @@
             '">'
         );
         parts.push("<td>" + escapeHtml(p.id) + "</td>");
-        const pn = b.nsfApplied && p.P >= 0 ? Number(b.pn) || 0 : 0;
+        parts.push('<td class="num">' + F.num(p.length_m, 2) + "</td>");
+        parts.push(
+          '<td class="num">' +
+            F.num(p.inclination_deg, 1) +
+            (Number(p.inclination_deg) ? "°/" + F.num(p.azim_deg, 0) + "°" : "") +
+            "</td>"
+        );
+        const bp = p.bearing || b;
+        const pn = bp.nsfApplied && p.P >= 0 ? Number(bp.pn) || 0 : 0;
         parts.push('<td class="num">' + F.num(p.P, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.P + pn, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.Hx, 1) + "</td>");
@@ -877,7 +986,7 @@
         parts.push('<td class="num">' + F.num(p.My, 1) + "</td>");
         parts.push('<td class="num">' + F.num(p.M, 1) + "</td>");
         parts.push('<td class="num">' + mm(dv) + "</td>");
-        parts.push("<td>" + badge(axialOk(b, p.P)) + "</td>");
+        parts.push("<td>" + badge(axialOk(bp, p.P)) + "</td>");
         parts.push("</tr>");
       });
       parts.push("</tbody></table></div>");
@@ -1086,7 +1195,12 @@
     const arr = project.arrangement || {};
     const layers = PF.calc.soil.buildLayers(ground.layers);
     const head = footing.depthGL_m;
-    const tip = Number(head) + Number(spec.length_m);
+    let tip = Number(head) + Number(spec.length_m);
+    (result.instances || []).forEach(function (inst) {
+      const c = Math.cos(((Number(inst.inclination_deg) || 0) * Math.PI) / 180);
+      const t = Number(head) + Number(inst.length_m) * (c > 1e-6 ? c : 1e-6);
+      if (t > tip) tip = t;
+    });
 
     if (PF.draw.soilLog && typeof PF.draw.soilLog.render === "function") {
       PF.draw.soilLog.render($("soilLog"), {
@@ -1100,7 +1214,7 @@
     if (PF.draw.arrangement && typeof PF.draw.arrangement.render === "function") {
       PF.draw.arrangement.render($("arrCanvas"), {
         footing: footing,
-        nodes: result.nodes,
+        nodes: result.instances || result.nodes,
         omittedIds: arr.omittedIds,
         diameter_m: spec.diameter_m,
         rows: arr.rows,
@@ -1230,6 +1344,18 @@
     } else if (t.id === "method") {
       updateSpecVisibility();
     }
+    const GRID_IDS = {
+      rows: true,
+      cols: true,
+      spacingX: true,
+      spacingY: true,
+      omittedIds: true,
+      inclination: true,
+      inclinationDir: true,
+      length: true,
+      diameter: true,
+    };
+    if (GRID_IDS[t.id]) refreshPileOverrideTable();
     recalc();
   }
 
@@ -1238,6 +1364,7 @@
     updateSpecVisibility();
     fillTableDefaults();
     fillPresetSelects();
+    refreshPileOverrideTable();
 
     document.querySelectorAll(".tabs button").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -1355,6 +1482,7 @@
         setVal("rows", btn.getAttribute("data-rows"));
         setVal("cols", btn.getAttribute("data-cols"));
         setVal("omittedIds", "");
+        refreshPileOverrideTable();
       }
       recalc();
     });

@@ -49,8 +49,9 @@ window.PileFoundation.calc.summary = (function () {
     const sect = [];
     const head = [];
     piles.forEach(function (p) {
-      push.push(axialPushOk(b, p.P));
-      pull.push(axialPullOk(b, p.P));
+      const bp = p.bearing || b;
+      push.push(axialPushOk(bp, p.P));
+      pull.push(axialPullOk(bp, p.P));
       sect.push(sectionOk(p.section));
       head.push(pileHeadOk(p.pileHead));
     });
@@ -103,11 +104,18 @@ window.PileFoundation.calc.summary = (function () {
       const piles = c.piles || [];
       let Pmax = null;
       let Pmin = null;
+      let PmaxPn = null;
+      let raMin = b.raApplicable ? b.ra : null;
       piles.forEach(function (p) {
         const P = Number(p.P);
         if (!Number.isFinite(P)) return;
         if (Pmax == null || P > Pmax) Pmax = P;
         if (Pmin == null || P < Pmin) Pmin = P;
+        const bp = p.bearing || b;
+        const pnP = bp.nsfApplied ? Number(bp.pn) || 0 : 0;
+        const ppn = P >= 0 ? P + pnP : P;
+        if (PmaxPn == null || ppn > PmaxPn) PmaxPn = ppn;
+        if (bp.raApplicable && bp.ra != null && (raMin == null || bp.ra < raMin)) raMin = bp.ra;
       });
       const pn = b.nsfApplied ? Number(b.pn) || 0 : 0;
       const evRow = ev.cases[i] || {};
@@ -130,8 +138,8 @@ window.PileFoundation.calc.summary = (function () {
         rz: d.rz,
         Pmax: Pmax,
         Pmin: Pmin,
-        PmaxPn: Pmax != null && Pmax >= 0 ? Pmax + pn : Pmax,
-        ra: b.raApplicable ? b.ra : null,
+        PmaxPn: PmaxPn != null ? PmaxPn : Pmax != null && Pmax >= 0 ? Pmax + pn : Pmax,
+        ra: raMin,
         pta: b.ptaApplicable ? b.pta : null,
         pn: pn,
         bearing: evRow.bearing,

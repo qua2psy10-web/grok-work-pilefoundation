@@ -144,6 +144,32 @@
         });
         const Aw = Math.PI / 4 * Math.pow(1.5 * 0.8, 2);
         assert("rotary Aw", approx(rot.ap, Aw, 1e-6), "ap=" + rot.ap + " Aw=" + Aw);
+
+        const gInc = PF.calc.displacement.solveGroup({
+          nodes: [{ id: "a", x: 0, y: 0 }],
+          kv: 1e6,
+          springs: { K1: 1e5, K2: 1e4, K4: 1e4 },
+          V: 1000,
+          Hx: 0,
+          Hy: 0,
+          Mx: 0,
+          My: 0,
+          inclination_deg: 30,
+        });
+        assert(
+          "inclined pile P = V cosθ",
+          approx(gInc.piles[0].P, 1000 * Math.cos(Math.PI / 6), 1e-3),
+          "P=" + gInc.piles[0].P
+        );
+
+        const ov = JSON.parse(JSON.stringify(cip1));
+        ov.arrangement.rows = 1;
+        ov.arrangement.cols = 2;
+        ov.arrangement.specOverrides = { r0c1: { length_m: 12 } };
+        ov.loadCases = [{ id: "P", name: "常時", type: "permanent", V_kN: 4000, Hx_kN: 0, Hy_kN: 0, Mx_kNm: 0, My_kNm: 0 }];
+        const ovRun = PF.calc.design.run(ov);
+        const shortP = ovRun.cases[0].piles.filter(function (p) { return p.id === "r0c1"; })[0];
+        assert("per-pile length override", shortP && approx(shortP.length_m, 12, 1e-9), shortP && shortP.length_m);
       }
 
       const end = document.createElement("p");

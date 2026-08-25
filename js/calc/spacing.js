@@ -42,7 +42,11 @@ window.PileFoundation.calc.spacing = (function () {
     const D = Number(opts.diameter_m);
     const head = Number(opts.headDepth_m);
     const length = Number(opts.length_m);
-    const tip = head + length;
+    const deg = Number(opts.inclination_deg) || 0;
+    const th = (deg * Math.PI) / 180;
+    let c = Math.cos(th);
+    if (!(c > 1e-6)) c = 1e-6;
+    const tip = head + length * c;
     const requiredRatio = Number.isFinite(table().embedmentRatio) ? table().embedmentRatio : 1;
     const required = requiredRatio * D;
     const layer = layerAtTip(opts.layers, tip);
@@ -91,8 +95,34 @@ window.PileFoundation.calc.spacing = (function () {
   }
 
   function layout(opts) {
-    const emb = embedment(opts);
+    opts = opts || {};
     const ed = edge(opts);
+    const piles = opts.piles;
+    if (Array.isArray(piles) && piles.length) {
+      const rows = piles.map(function (p) {
+        return embedment({
+          layers: opts.layers,
+          headDepth_m: opts.headDepth_m,
+          length_m: p.length_m,
+          diameter_m: p.diameter_m,
+          inclination_deg: p.inclination_deg,
+        });
+      });
+      let worst = rows[0];
+      rows.forEach(function (row) {
+        if (row.into_m < worst.into_m) worst = row;
+      });
+      const embOk = rows.every(function (row) {
+        return row.ok;
+      });
+      return {
+        embedment: Object.assign({}, worst, { ok: embOk }),
+        edge: ed,
+        ok: embOk && ed.ok,
+        pileEmbedment: rows,
+      };
+    }
+    const emb = embedment(opts);
     return {
       embedment: emb,
       edge: ed,

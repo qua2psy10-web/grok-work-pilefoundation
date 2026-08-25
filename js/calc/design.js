@@ -54,10 +54,17 @@ window.PileFoundation.calc.design = (function () {
       arr.spacingY_m,
       arr.omittedIds
     );
+    const instances = nodes.map(function (node) {
+      return PF.calc.arrangement.instance(node, spec, arr);
+    });
+    let maxD = Number(spec.diameter_m) || 0;
+    instances.forEach(function (inst) {
+      if (inst.diameter_m > maxD) maxD = inst.diameter_m;
+    });
     const spacing = PF.calc.spacing.check({
       spacingX_m: arr.spacingX_m,
       spacingY_m: arr.spacingY_m,
-      diameter_m: spec.diameter_m,
+      diameter_m: maxD,
     });
     const layout = PF.calc.spacing.layout({
       layers: layers,
@@ -66,11 +73,9 @@ window.PileFoundation.calc.design = (function () {
       diameter_m: spec.diameter_m,
       footing: footing,
       nodes: nodes,
+      piles: instances,
     });
 
-    const D = spec.diameter_m;
-    const I = pileI(spec);
-    const EI = spec.E_kNm2 * I;
     const head = footing.depthGL_m;
     const gwl = ground.groundWaterLevel_m;
     const tableOverrides = project.tableOverrides || {};
@@ -91,29 +96,68 @@ window.PileFoundation.calc.design = (function () {
         });
       }
 
-      const bearing = PF.calc.bearing.calculate({
-        spec: spec,
-        footing: footing,
-        layers: layers,
-        loadType: lc.type,
-        deByLayerId: deByLayerId,
-        gwl_m: gwl,
-        tableOverrides: tableOverrides,
-      });
+      const bearingCache = {};
+      function bearingOf(inst) {
+        const key = inst.length_m + "|" + inst.diameter_m + "|" + inst.inclination_deg;
+        if (!bearingCache[key]) {
+          bearingCache[key] = PF.calc.bearing.calculate({
+            spec: inst.spec,
+            footing: footing,
+            layers: layers,
+            loadType: lc.type,
+            deByLayerId: deByLayerId,
+            gwl_m: gwl,
+            tableOverrides: tableOverrides,
+            inclination_deg: inst.inclination_deg,
+          });
+        }
+        return bearingCache[key];
+      }
+      const springCache = {};
+      function springsOf(inst) {
+        const key = String(inst.diameter_m);
+        if (!springCache[key]) {
+          const Ii = pileI(inst.spec);
+          springCache[key] = PF.calc.springs.calculate({
+            D: inst.diameter_m,
+            E: spec.E_kNm2,
+            I: Ii,
+            layers: layers,
+            head: head,
+            loadType: lc.type,
+            headJoint: spec.headJoint,
+            khAlphaOverrides: tableOverrides.khAlpha,
+          });
+        }
+        return springCache[key];
+      }
 
-      const springs = PF.calc.springs.calculate({
-        D: D,
-        E: spec.E_kNm2,
-        I: I,
-        layers: layers,
-        head: head,
-        loadType: lc.type,
-        headJoint: spec.headJoint,
-        khAlphaOverrides: tableOverrides.khAlpha,
+      const defaultInst = PF.calc.arrangement.instance(
+        { id: "_default", x: 0, y: 0 },
+        spec,
+        { inclination_deg: arr.inclination_deg, inclination_dir: "x" }
+      );
+      const bearing = bearingOf(defaultInst);
+      const springs = springsOf(defaultInst);
+
+      const groupNodes = instances.map(function (inst) {
+        const b = bearingOf(inst);
+        const s = springsOf(inst);
+        return {
+          id: inst.id,
+          x: inst.x,
+          y: inst.y,
+          kv: b.kv,
+          K1: s.K1,
+          K2: s.K2,
+          K4: s.K4,
+          inclination_deg: inst.inclination_deg,
+          azim_deg: inst.azim_deg,
+        };
       });
 
       const group = PF.calc.displacement.solveGroup({
-        nodes: nodes,
+        nodes: groupNodes,
         kv: bearing.kv,
         springs: springs,
         V: lc.V_kN,
@@ -121,7 +165,6 @@ window.PileFoundation.calc.design = (function () {
         Hy: lc.Hy_kN,
         Mx: lc.Mx_kNm,
         My: lc.My_kNm,
-        inclination_deg: arr.inclination_deg,
       });
 
       const dispX = {
@@ -139,29 +182,38 @@ window.PileFoundation.calc.design = (function () {
         flags: group.flags,
       };
 
+      const instById = {};
+      instances.forEach(function (inst) {
+        instById[inst.id] = inst;
+      });
       const piles = group.piles.map(function (p) {
+        const inst = instById[p.id] || PF.calc.arrangement.instance({ id: p.id, x: p.x, y: p.y }, spec, arr);
+        const bPile = bearingOf(inst);
+        const sPile = springsOf(inst);
+        const Ii = pileI(inst.spec);
+        const EIi = spec.E_kNm2 * Ii;
         const gov = Math.abs(p.My) >= Math.abs(p.Mx) ? "x" : "y";
         const chang = PF.calc.chang.profile({
           H: p.H,
           M: p.M,
-          beta: springs.beta,
-          EI: EI,
-          kH: springs.kH,
-          D: D,
-          length: spec.length_m,
-          K1: springs.K1,
-          K2: springs.K2,
-          K4: springs.K4,
+          beta: sPile.beta,
+          EI: EIi,
+          kH: sPile.kH,
+          D: inst.diameter_m,
+          length: inst.length_m,
+          K1: sPile.K1,
+          K2: sPile.K2,
+          K4: sPile.K4,
         });
         const section = PF.calc.section.check({
-          spec: spec,
+          spec: inst.spec,
           loadType: lc.type,
           P_kN: p.P,
           M_kNm: p.M,
           H_kN: p.H,
         });
         const pileHead = PF.calc.pileHead.check({
-          spec: spec,
+          spec: inst.spec,
           footing: footing,
           loadType: lc.type,
           P_kN: p.P,
@@ -173,6 +225,7 @@ window.PileFoundation.calc.design = (function () {
           x: p.x,
           y: p.y,
           P: p.P,
+          Fz: p.Fz,
           H: p.H,
           Hx: p.Hx,
           Hy: p.Hy,
@@ -182,6 +235,13 @@ window.PileFoundation.calc.design = (function () {
           dv: p.dv,
           dhx: p.dhx,
           dhy: p.dhy,
+          length_m: inst.length_m,
+          diameter_m: inst.diameter_m,
+          inclination_deg: inst.inclination_deg,
+          azim_deg: inst.azim_deg,
+          kv: bPile.kv,
+          bearing: bPile,
+          springs: sPile,
           governing: gov,
           xDir: { P: p.P, H: p.Hx, M: p.My, dv: p.dv, dh: p.dhx },
           yDir: { P: p.P, H: p.Hy, M: p.Mx, dv: p.dv, dh: p.dhy },
@@ -195,8 +255,10 @@ window.PileFoundation.calc.design = (function () {
       if (!spacing.ok) flags.push("杭中心間隔が 2.5D 未満");
       if (!layout.embedment.ok) flags.push("支持層への根入れが 1D 未満");
       if (!layout.edge.skipped && !layout.edge.ok) flags.push("外周杭とフーチング縁の離れが 1D 未満");
-      (bearing.flags || []).forEach(function (f) {
-        pushUnique(flags, f);
+      Object.keys(bearingCache).forEach(function (k) {
+        (bearingCache[k].flags || []).forEach(function (f) {
+          pushUnique(flags, f);
+        });
       });
       if (isL2(lc.type)) flags.push("L2 は許容支持力・許容応力度の対象外");
       const dh_m = Number(group.dh) || 0;
@@ -242,6 +304,7 @@ window.PileFoundation.calc.design = (function () {
     return {
       project: project,
       nodes: nodes,
+      instances: instances,
       spacing: spacing,
       layout: layout,
       cases: cases,

@@ -84,16 +84,22 @@ window.PileFoundation.calc.trial = (function () {
     const pn = b.nsfApplied ? Number(b.pn) || 0 : 0;
     let maxP = null;
     let maxPpn = null;
+    let pushOk = null;
     piles.forEach(function (p) {
       const P = Number(p.P);
       if (!Number.isFinite(P)) return;
       if (maxP == null || P > maxP) maxP = P;
-      const ppn = P >= 0 ? P + pn : P;
+      const bp = p.bearing || b;
+      const pnP = bp.nsfApplied ? Number(bp.pn) || 0 : 0;
+      const ppn = P >= 0 ? P + pnP : P;
       if (maxPpn == null || ppn > maxPpn) maxPpn = ppn;
+      const raP = bp.raApplicable ? bp.ra : b.raApplicable ? b.ra : null;
+      if (raP != null) {
+        const okP = ppn <= raP + 1e-9;
+        pushOk = pushOk == null ? okP : pushOk && okP;
+      }
     });
     const ra = b.raApplicable ? b.ra : null;
-    let pushOk = null;
-    if (ra != null && maxPpn != null) pushOk = maxPpn <= ra + 1e-9;
     const layout = (result && result.layout) || {};
     const spacing = result && result.spacing ? result.spacing.ok : null;
     return {

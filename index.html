@@ -360,11 +360,41 @@
               <label>傾斜 [°]
                 <input type="number" id="inclination" value="0" step="0.5" />
               </label>
+              <label>傾斜方向
+                <select id="inclinationDir">
+                  <option value="x" selected>+X（橋軸）</option>
+                  <option value="-x">−X</option>
+                  <option value="y">+Y（直角）</option>
+                  <option value="-y">−Y</option>
+                  <option value="outward-x">外側（X）</option>
+                  <option value="outward-y">外側（Y）</option>
+                </select>
+              </label>
               <label class="full">中抜き ID（カンマ区切り、例 r1c1）
                 <input type="text" id="omittedIds" placeholder="r1c1" />
               </label>
             </div>
-            <p class="field-hint">杭 ID は 0 始まり（3×3 の中央は r1c1）。中抜きした格子点は計算から除外します。</p>
+            <p class="field-hint">杭 ID は 0 始まり（3×3 の中央は r1c1）。中抜きした格子点は計算から除外します。傾斜は鉛直から、方位 0°=+X・90°=+Y。外側は図心から離れる向きです。</p>
+          </div>
+          <div class="panel">
+            <h2>杭ごとの長さ・径・傾斜</h2>
+            <p class="field-hint">空欄は上の杭仕様・配置の既定値を使います。杭種・施工法は全杭共通です。</p>
+            <div class="table-wrap">
+              <table class="edit-table" id="pileOverrideTable">
+                <thead>
+                  <tr>
+                    <th>杭</th>
+                    <th>x [m]</th>
+                    <th>y [m]</th>
+                    <th>長さ L [m]</th>
+                    <th>径 D [m]</th>
+                    <th>傾斜 [°]</th>
+                    <th>方位 [°]</th>
+                  </tr>
+                </thead>
+                <tbody id="pileOverrideBody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
         <div class="panel">

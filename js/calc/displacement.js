@@ -170,17 +170,125 @@ window.PileFoundation.calc.displacement = (function () {
     };
   }
 
+  function zeros6() {
+    const K = [];
+    for (let i = 0; i < 6; i++) K[i] = [0, 0, 0, 0, 0, 0];
+    return K;
+  }
+
+  function mul66(A, B) {
+    const C = zeros6();
+    for (let i = 0; i < 6; i++) {
+      for (let j = 0; j < 6; j++) {
+        let s = 0;
+        for (let k = 0; k < 6; k++) s += A[i][k] * B[k][j];
+        C[i][j] = s;
+      }
+    }
+    return C;
+  }
+
+  function transp6(A) {
+    const T = zeros6();
+    for (let i = 0; i < 6; i++) {
+      for (let j = 0; j < 6; j++) T[i][j] = A[j][i];
+    }
+    return T;
+  }
+
+  function add66(A, B) {
+    for (let i = 0; i < 6; i++) {
+      for (let j = 0; j < 6; j++) A[i][j] += B[i][j];
+    }
+  }
+
+  function mul6v(A, v) {
+    const o = [];
+    for (let i = 0; i < 6; i++) {
+      let s = 0;
+      for (let j = 0; j < 6; j++) s += A[i][j] * v[j];
+      o[i] = s;
+    }
+    return o;
+  }
+
+  function finiteOr(v, fallback) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function pileLocalK(kv, K1, K2, K4) {
+    // Tiny torsion about the pile axis so a single batter pile is not singular.
+    const Kt = 1e-8 * (Math.abs(K1) + Math.abs(K4) + Math.abs(kv) + 1);
+    return [
+      [K1, 0, 0, 0, K2, 0],
+      [0, K1, 0, K2, 0, 0],
+      [0, 0, kv, 0, 0, 0],
+      [0, K2, 0, K4, 0, 0],
+      [K2, 0, 0, 0, K4, 0],
+      [0, 0, 0, 0, 0, Kt],
+    ];
+  }
+
+  // Local axes: n3 along pile head→tip, θ from vertical, φ azimuth of batter (0=+X).
+  // θ=0, φ=0 → n1=X, n2=Y, n3=Z_down.
+  function pileAxes(thetaDeg, azimDeg) {
+    const th = ((Number(thetaDeg) || 0) * Math.PI) / 180;
+    const ph = ((Number(azimDeg) || 0) * Math.PI) / 180;
+    const st = Math.sin(th);
+    const ct = Math.cos(th);
+    const sp = Math.sin(ph);
+    const cp = Math.cos(ph);
+    return {
+      n1: [ct * cp, ct * sp, -st],
+      n2: [-sp, cp, 0],
+      n3: [st * cp, st * sp, ct],
+    };
+  }
+
+  function rotationR(ax) {
+    const R = zeros6();
+    for (let i = 0; i < 3; i++) {
+      R[0][i] = ax.n1[i];
+      R[1][i] = ax.n2[i];
+      R[2][i] = ax.n3[i];
+      R[3][i + 3] = ax.n1[i];
+      R[4][i + 3] = ax.n2[i];
+      R[5][i + 3] = ax.n3[i];
+    }
+    return R;
+  }
+
+  function rigidA(x, y) {
+    return [
+      [1, 0, 0, 0, 0, -y],
+      [0, 1, 0, 0, 0, x],
+      [0, 0, 1, y, x, 0],
+      [0, 0, 0, 1, 0, 0],
+      [0, 0, 0, 0, 1, 0],
+      [0, 0, 0, 0, 0, 1],
+    ];
+  }
+
+  function pileHeadParams(node, opts, springs) {
+    return {
+      kv: finiteOr(node.kv, Number(opts.kv) || 0),
+      K1: finiteOr(node.K1, Number(springs.K1) || 0),
+      K2: finiteOr(node.K2, Number(springs.K2) || 0),
+      K4: finiteOr(node.K4, Number(springs.K4) || 0),
+      theta: finiteOr(node.inclination_deg, Number(opts.inclination_deg) || 0),
+      azim: finiteOr(node.azim_deg, Number(opts.azim_deg) || 0),
+    };
+  }
+
   // Rigid footing 6-DOF: [ux, uy, uz, θx, θy, θz]
   // uz downward (compression +). θy>0 compresses +x piles. θx>0 compresses +y piles.
   // θz: ux_i = ux − θz y, uy_i = uy + θz x.
+  // Inclined piles: local Kv along axis, Chang in the two normals; T^T K T into cap DOF.
   function solveGroup(opts) {
     opts = opts || {};
     const nodes = opts.nodes || [];
-    const kv = Number(opts.kv);
     const springs = opts.springs || {};
-    const K1 = Number(springs.K1) || 0;
-    const K2 = Number(springs.K2) || 0;
-    const K4 = Number(springs.K4) || 0;
     const Hx = Number(opts.Hx) || 0;
     const Hy = Number(opts.Hy) || 0;
     const V = Number(opts.V) || 0;
@@ -188,43 +296,16 @@ window.PileFoundation.calc.displacement = (function () {
     const My = Number(opts.My) || 0;
     const Mz = Number(opts.Mz) || 0;
 
-    const K = [];
-    for (let i = 0; i < 6; i++) {
-      K[i] = [0, 0, 0, 0, 0, 0];
-    }
-
-    nodes.forEach(function (node) {
-      const x = Number(node.x);
-      const y = Number(node.y);
-      K[0][0] += K1;
-      K[0][4] += K2;
-      K[0][5] += -K1 * y;
-
-      K[1][1] += K1;
-      K[1][3] += K2;
-      K[1][5] += K1 * x;
-
-      K[2][2] += kv;
-      K[2][3] += kv * y;
-      K[2][4] += kv * x;
-
-      K[3][1] += K2;
-      K[3][2] += kv * y;
-      K[3][3] += kv * y * y + K4;
-      K[3][4] += kv * x * y;
-      K[3][5] += K2 * x;
-
-      K[4][0] += K2;
-      K[4][2] += kv * x;
-      K[4][3] += kv * x * y;
-      K[4][4] += kv * x * x + K4;
-      K[4][5] += -K2 * y;
-
-      K[5][0] += -K1 * y;
-      K[5][1] += K1 * x;
-      K[5][3] += K2 * x;
-      K[5][4] += -K2 * y;
-      K[5][5] += K1 * (x * x + y * y);
+    const K = zeros6();
+    const prepared = nodes.map(function (node) {
+      const p = pileHeadParams(node, opts, springs);
+      const Kl = pileLocalK(p.kv, p.K1, p.K2, p.K4);
+      const ax = pileAxes(p.theta, p.azim);
+      const R = rotationR(ax);
+      const A = rigidA(Number(node.x), Number(node.y));
+      const Kg = mul66(transp6(R), mul66(Kl, R));
+      add66(K, mul66(transp6(A), mul66(Kg, A)));
+      return { node: node, p: p, Kl: Kl, R: R, A: A, ax: ax };
     });
 
     const b = [Hx, Hy, V, Mx, My, Mz];
@@ -241,37 +322,46 @@ window.PileFoundation.calc.displacement = (function () {
     const ty = u[4];
     const tz = u[5];
 
-    const piles = nodes.map(function (node) {
-      const x = Number(node.x);
-      const y = Number(node.y);
-      const uxi = ux - tz * y;
-      const uyi = uy + tz * x;
-      const uzi = uz + ty * x + tx * y;
-      const HxP = K1 * uxi + K2 * ty;
-      const HyP = K1 * uyi + K2 * tx;
-      const MyP = K2 * uxi + K4 * ty;
-      const MxP = K2 * uyi + K4 * tx;
+    let inclined = false;
+    const piles = prepared.map(function (row) {
+      const node = row.node;
+      const p = row.p;
+      if (Math.abs(p.theta) > 1e-9) inclined = true;
+      const qi = mul6v(row.A, u);
+      const qLoc = mul6v(row.R, qi);
+      const FLoc = mul6v(row.Kl, qLoc);
+      const FGlb = mul6v(transp6(row.R), FLoc);
+      const H1 = FLoc[0];
+      const H2 = FLoc[1];
+      const P = FLoc[2];
+      const M1 = FLoc[3];
+      const M2 = FLoc[4];
       return {
         id: node.id,
         x: node.x,
         y: node.y,
-        P: kv * uzi,
-        Hx: HxP,
-        Hy: HyP,
-        H: Math.hypot(HxP, HyP),
-        Mx: MxP,
-        My: MyP,
-        M: Math.hypot(MxP, MyP),
-        dv: uzi,
-        dhx: uxi,
-        dhy: uyi,
-        dh: Math.hypot(uxi, uyi),
+        P: P,
+        Fz: FGlb[2],
+        Hx: FGlb[0],
+        Hy: FGlb[1],
+        H: Math.hypot(H1, H2),
+        Mx: FGlb[3],
+        My: FGlb[4],
+        Mz: FGlb[5],
+        M: Math.hypot(M1, M2),
+        dv: qLoc[2],
+        dhx: qi[0],
+        dhy: qi[1],
+        dh: Math.hypot(qi[0], qi[1]),
+        inclination_deg: p.theta,
+        azim_deg: p.azim,
+        kv: p.kv,
       };
     });
 
     const flags = [];
-    if (opts.inclination_deg != null && Number(opts.inclination_deg) !== 0) {
-      flags.push("斜杭は鉛直として処理（傾斜は未対応）");
+    if (inclined) {
+      flags.push("斜杭は杭軸方向の軸力・水平力に変換して評価");
     }
 
     return {

@@ -39,6 +39,19 @@ window.PileFoundation.report = (function () {
     rock: "岩",
   };
 
+  const INCL_DIR_LABELS = {
+    x: "+X",
+    "-x": "−X",
+    y: "+Y",
+    "-y": "−Y",
+    "outward-x": "外側X",
+    "outward-y": "外側Y",
+  };
+
+  function inclDirLabel(dir) {
+    return INCL_DIR_LABELS[dir] || "+X";
+  }
+
   const AREA_KIND_LABELS = {
     pile: "杭断面",
     blade: "羽根投影",
@@ -251,11 +264,31 @@ window.PileFoundation.report = (function () {
           f.num(arr.spacingY_m, 2) +
           " m、傾斜 " +
           f.num(arr.inclination_deg, 1) +
-          "°、中抜き " +
+          "°（" +
+          inclDirLabel(arr.inclination_dir) +
+          "）、中抜き " +
           (omitted || "なし")
       )
     );
     parts.push("  </table>");
+    const ov = arr.specOverrides || {};
+    const ovIds = Object.keys(ov);
+    if (ovIds.length) {
+      parts.push("  <h3>杭ごとの上書き</h3>");
+      parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
+      parts.push("<th>杭</th><th>L [m]</th><th>D [m]</th><th>傾斜 [°]</th><th>方位 [°]</th></tr></thead><tbody>");
+      ovIds.forEach(function (id) {
+        const o = ov[id] || {};
+        parts.push("<tr>");
+        parts.push("<td>" + escapeHtml(id) + "</td>");
+        parts.push('<td class="num">' + f.num(o.length_m, 2) + "</td>");
+        parts.push('<td class="num">' + f.num(o.diameter_m, 2) + "</td>");
+        parts.push('<td class="num">' + f.num(o.inclination_deg, 1) + "</td>");
+        parts.push('<td class="num">' + f.num(o.azim_deg, 0) + "</td>");
+        parts.push("</tr>");
+      });
+      parts.push("</tbody></table></div>");
+    }
     parts.push("</section>");
     return parts.join("");
   }
@@ -716,18 +749,28 @@ window.PileFoundation.report = (function () {
           " rad</span></p>"
       );
       parts.push('  <div class="table-wrap"><table class="data-table"><thead><tr>');
-      parts.push("<th>杭</th><th>支配</th><th>P [kN]</th><th>H [kN]</th><th>M [kNm]</th><th>δv [mm]</th><th>軸力</th>");
+      parts.push(
+        "<th>杭</th><th>L [m]</th><th>傾斜</th><th>支配</th><th>P [kN]</th><th>H [kN]</th><th>M [kNm]</th><th>δv [mm]</th><th>軸力</th>"
+      );
       parts.push("</tr></thead><tbody>");
       (c.piles || []).forEach(function (p) {
         const dv = p.governing === "y" ? (p.yDir && p.yDir.dv) : (p.xDir && p.xDir.dv);
+        const bp = p.bearing || b;
         parts.push("<tr>");
         parts.push("<td>" + escapeHtml(p.id) + "</td>");
+        parts.push('<td class="num">' + f.num(p.length_m, 2) + "</td>");
+        parts.push(
+          '<td class="num">' +
+            f.num(p.inclination_deg, 1) +
+            (Number(p.inclination_deg) ? "°/" + f.num(p.azim_deg, 0) + "°" : "") +
+            "</td>"
+        );
         parts.push("<td>" + escapeHtml(p.governing) + "</td>");
         parts.push('<td class="num">' + f.num(p.P, 1) + "</td>");
         parts.push('<td class="num">' + f.num(p.H, 1) + "</td>");
         parts.push('<td class="num">' + f.num(p.M, 1) + "</td>");
         parts.push('<td class="num">' + mm(dv) + "</td>");
-        parts.push("<td>" + badge(axialOk(b, p.P)) + "</td>");
+        parts.push("<td>" + badge(axialOk(bp, p.P)) + "</td>");
         parts.push("</tr>");
       });
       parts.push("</tbody></table></div>");
